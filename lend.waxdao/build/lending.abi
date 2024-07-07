@@ -1,0 +1,358 @@
+{
+    "____comment": "This file was generated with eosio-abigen. DO NOT EDIT ",
+    "version": "eosio::abi/1.2",
+    "types": [],
+    "structs": [
+        {
+            "name": "addadmin",
+            "base": "",
+            "fields": [
+                {
+                    "name": "admin_to_add",
+                    "type": "name"
+                }
+            ]
+        },
+        {
+            "name": "balances",
+            "base": "",
+            "fields": [
+                {
+                    "name": "owner",
+                    "type": "name"
+                },
+                {
+                    "name": "balance",
+                    "type": "asset"
+                },
+                {
+                    "name": "loans_repaid",
+                    "type": "uint64"
+                },
+                {
+                    "name": "loans_liquidated",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
+            "name": "claimfees",
+            "base": "",
+            "fields": [
+                {
+                    "name": "lender",
+                    "type": "name"
+                },
+                {
+                    "name": "listing_ids",
+                    "type": "uint64[]"
+                }
+            ]
+        },
+        {
+            "name": "eraseloan",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
+            "name": "global",
+            "base": "",
+            "fields": [
+                {
+                    "name": "admin_wallets",
+                    "type": "name[]"
+                },
+                {
+                    "name": "treasury_wallet",
+                    "type": "name"
+                },
+                {
+                    "name": "minimum_interest_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "maximum_interest_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "liquidation_fee_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "liquidator_share_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "minimum_listing_price",
+                    "type": "asset"
+                },
+                {
+                    "name": "maximum_listing_price",
+                    "type": "asset"
+                },
+                {
+                    "name": "max_assets_per_listing",
+                    "type": "uint8"
+                },
+                {
+                    "name": "max_ltv_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "liquidation_threshold_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "max_whitelist_size",
+                    "type": "uint32"
+                },
+                {
+                    "name": "treasury_interest_share_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "total_listings_created",
+                    "type": "uint64"
+                },
+                {
+                    "name": "partner_share_1e6",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
+            "name": "init",
+            "base": "",
+            "fields": []
+        },
+        {
+            "name": "liquidate",
+            "base": "",
+            "fields": [
+                {
+                    "name": "liquidator",
+                    "type": "name"
+                },
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
+            "name": "listings",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "creator",
+                    "type": "name"
+                },
+                {
+                    "name": "interest_rate_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "listing_price",
+                    "type": "asset"
+                },
+                {
+                    "name": "last_update_time",
+                    "type": "uint64"
+                },
+                {
+                    "name": "status",
+                    "type": "uint8"
+                },
+                {
+                    "name": "asset_ids",
+                    "type": "uint64[]"
+                },
+                {
+                    "name": "assets_to_assert",
+                    "type": "uint64[]"
+                },
+                {
+                    "name": "is_whitelisted",
+                    "type": "bool"
+                },
+                {
+                    "name": "whitelisted_wallets",
+                    "type": "name[]"
+                },
+                {
+                    "name": "borrower",
+                    "type": "name"
+                },
+                {
+                    "name": "borrower_balance",
+                    "type": "asset"
+                },
+                {
+                    "name": "interest_per_second_1e18",
+                    "type": "uint128"
+                },
+                {
+                    "name": "accrued_interest_1e18",
+                    "type": "uint128"
+                }
+            ]
+        },
+        {
+            "name": "logbalances",
+            "base": "",
+            "fields": [
+                {
+                    "name": "bals",
+                    "type": "balances[]"
+                }
+            ]
+        },
+        {
+            "name": "loglistings",
+            "base": "",
+            "fields": [
+                {
+                    "name": "loans",
+                    "type": "listings[]"
+                }
+            ]
+        },
+        {
+            "name": "newlisting",
+            "base": "",
+            "fields": [
+                {
+                    "name": "creator",
+                    "type": "name"
+                },
+                {
+                    "name": "interest_rate_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "listing_price",
+                    "type": "asset"
+                },
+                {
+                    "name": "assets_to_assert",
+                    "type": "uint64[]"
+                },
+                {
+                    "name": "is_whitelisted",
+                    "type": "bool"
+                },
+                {
+                    "name": "whitelisted_wallets",
+                    "type": "name[]"
+                }
+            ]
+        },
+        {
+            "name": "registeruser",
+            "base": "",
+            "fields": [
+                {
+                    "name": "user",
+                    "type": "name"
+                }
+            ]
+        },
+        {
+            "name": "withdraw",
+            "base": "",
+            "fields": [
+                {
+                    "name": "user",
+                    "type": "name"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "name": "addadmin",
+            "type": "addadmin",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "claimfees",
+            "type": "claimfees",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "eraseloan",
+            "type": "eraseloan",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "init",
+            "type": "init",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "liquidate",
+            "type": "liquidate",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "logbalances",
+            "type": "logbalances",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "loglistings",
+            "type": "loglistings",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "newlisting",
+            "type": "newlisting",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "registeruser",
+            "type": "registeruser",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "withdraw",
+            "type": "withdraw",
+            "ricardian_contract": ""
+        }
+    ],
+    "tables": [
+        {
+            "name": "balances",
+            "type": "balances",
+            "index_type": "i64",
+            "key_names": [],
+            "key_types": []
+        },
+        {
+            "name": "global",
+            "type": "global",
+            "index_type": "i64",
+            "key_names": [],
+            "key_types": []
+        },
+        {
+            "name": "listings",
+            "type": "listings",
+            "index_type": "i64",
+            "key_names": [],
+            "key_types": []
+        }
+    ],
+    "ricardian_clauses": [],
+    "variants": [],
+    "action_results": []
+}

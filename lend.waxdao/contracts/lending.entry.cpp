@@ -1,0 +1,251 @@
+#pragma once
+
+#include "lending.hpp"
+#include "functions.cpp"
+#include "on_notify.cpp"
+#include "safe.cpp"
+#include "log.cpp"
+
+//contractName: lending
+
+ACTION lending::addadmin(const name& admin_to_add){
+    require_auth( _self );
+    check( is_account( admin_to_add ), "admin_to_add is not a wax account" );
+
+    global g = global_s.get();
+
+    check( std::find( g.admin_wallets.begin(), g.admin_wallets.end(), admin_to_add ) == g.admin_wallets.end(), ( admin_to_add.to_string() + " is already an admin" ).c_str() );
+    
+    g.admin_wallets.push_back( admin_to_add );
+    global_s.set(g, _self);
+}
+
+ACTION lending::claimfees(const name& lender, const vector<uint64_t>& listing_ids){
+    require_auth( lender );
+    global g = global_s.get();
+
+    balances lender_balance     = get_balance( lender );
+    balances treasury_balance   = get_balance( g.treasury_wallet );
+
+    vector<listings> loans {};
+
+    for(auto& l : listing_ids){
+        listings loan = get_listing( l );
+
+        check( loan.creator == lender, "only the loan creator can claim fees" );
+        check( loan.status == status_to_uint8_t(BORROWED), "loan must be in the BORROWED phase to claim fees" );
+
+        update_loan( loan );
+
+        asset lswax_owed    = interest_as_lswax( loan );
+
+        if( lswax_owed > ZERO_LSWAX ){
+
+            int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.borrower_balance.amount );
+            int64_t treasury_share    = calculate_asset_share( amount_to_debit, g.treasury_interest_share_1e6 );
+            int64_t lender_share      = safecast::sub( amount_to_debit, treasury_share );
+
+            treasury_balance.balance.amount     += treasury_share;
+            lender_balance.balance.amount       += lender_share;
+            loan.borrower_balance.amount        -= amount_to_debit;
+        }
+
+        set_listing( loan );
+        loans.push_back( loan );
+    }
+
+    set_balance( treasury_balance );
+    set_balance( lender_balance );
+
+    log_balances( {lender_balance, treasury_balance} );
+    log_listings( loans );
+}
+
+ACTION lending::eraseloan(const uint64_t& listing_id){
+    listings loan = get_listing( listing_id );
+    require_auth( loan.creator );
+
+    check( loan.status == status_to_uint8_t( AWAITING_DEPOSIT ) || loan.status == status_to_uint8_t( DEPOSIT_MADE ),
+            "loan can not be cancelled at this stage" );
+
+    // sanity check
+    check( loan.borrower_balance == ZERO_LSWAX, "borrowers balance should be 0" );
+
+    if( loan.asset_ids.size() > 0 ){
+        transfer_nfts( loan.creator, loan.asset_ids, std::string("cancelled loan") );
+    }
+
+    auto itr = listings_t.require_find( listing_id, "loan not found" );
+    listings_t.erase( itr );
+}
+
+ACTION lending::init(){
+    require_auth( _self );
+    check( !global_s.exists(), "global singleton already exists" );
+
+    global g{};
+    g.admin_wallets               = ADMIN_WALLETS;
+    g.treasury_wallet             = TREASURY_WALLET;
+    g.minimum_interest_1e6        = SCALE_FACTOR_1E6;         // 1%
+    g.maximum_interest_1e6        = SCALE_FACTOR_1E8;         // 100%
+    g.liquidation_fee_1e6         = 5 * SCALE_FACTOR_1E6;     // 5%
+    g.liquidator_share_1e6        = 50 * SCALE_FACTOR_1E6;    // 50%
+    g.minimum_listing_price       = wax_asset(1);             // 1 WAX
+    g.maximum_listing_price       = wax_asset(10000000);      // 10 million WAX
+    g.max_assets_per_listing      = 50;
+    g.max_ltv_1e6                 = 80 * SCALE_FACTOR_1E6;    // 80%
+    g.liquidation_threshold_1e6   = 95 * SCALE_FACTOR_1E6;    // 95%
+    g.max_whitelist_size          = 500;
+    g.treasury_interest_share_1e6 = 5 * SCALE_FACTOR_1E6;     // 5%
+    global_s.set(g, _self);
+}
+
+
+ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
+    require_auth( liquidator );
+
+    global g = global_s.get();
+
+    listings loan               = get_listing( listing_id );
+    balances liquidator_balance = get_balance( liquidator );
+    balances borrower_balance   = get_balance( loan.borrower );
+    balances lender_balance     = get_balance( loan.creator );
+
+    check( loan.status == status_to_uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+    update_loan( loan );
+
+    check( health_factor( loan, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
+
+    internal_liquidate_listing( loan, lender_balance, borrower_balance, liquidator_balance, g );
+
+    log_balances( {liquidator_balance, borrower_balance, lender_balance} );
+    log_listings( {loan} );
+}
+
+/**
+ * allows a lender to create a new listing
+ * 
+ * will open a row in the listings table, which the lender will pay RAM for.
+ * will also open a row in the balances table for the lender, if it doesn't
+ * exist yet.
+ * 
+ * @param creator - the wax address of the user creating the listing
+ * @param interest_rate_1e6 - the percent of the listing price to charge yearly as interest
+ * @param listing_price - the price in WAX that the lender accepts losing the NFT for
+ * @param assets_to_assert - the asset IDs that will be lent if this listing is accepted
+ * @param is_whitelisted - whether or not to require a whitelist for this listing
+ * @param whitelisted_wallets - vector of wallet addresses that are whitelisted
+ */
+
+ACTION lending::newlisting( const name&             creator, 
+                            const uint64_t&         interest_rate_1e6,
+                            const asset&            listing_price,
+                            const vector<uint64_t>  assets_to_assert,
+                            const bool&             is_whitelisted,
+                            const vector<name>&     whitelisted_wallets
+                            )
+{
+ 
+    require_auth( creator );
+    global g = global_s.get();
+
+    check( !utils::has_duplicates( assets_to_assert ), "assets_to_assert can not have duplicates" );
+
+    check( assets_to_assert.size() > 0, "must include at least 1 asset ID" );
+
+    if( assets_to_assert.size() > g.max_assets_per_listing ){
+        check( false, 
+            ( "max assets per listing is " + std::to_string( g.max_assets_per_listing ) ).c_str() );
+    }
+
+    if( interest_rate_1e6 < g.minimum_interest_1e6 ){
+        check( false, 
+            ( "minimum interest rate is " + std::to_string( g.minimum_interest_1e6 ) ).c_str() );
+    }
+
+    if( interest_rate_1e6 > g.maximum_interest_1e6 ){
+        check( false, 
+            ( "maximum interest rate is " + std::to_string( g.maximum_interest_1e6 ) ).c_str() );
+    }
+
+    if( listing_price < g.minimum_listing_price ){
+        check( false, 
+            ( "minimum listing price is " + g.minimum_listing_price.to_string() ).c_str() );
+    }
+
+    if( listing_price > g.maximum_listing_price ){
+        check( false, 
+            ( "maximum listing price is " + g.maximum_listing_price.to_string() ).c_str() );
+    }
+
+    if( is_whitelisted ){
+        check( whitelisted_wallets.size() <= g.max_whitelist_size, "whitelist is too large" );
+    }
+
+
+    const uint128_t yearly_interest             = mulDiv128(    uint128_t(listing_price.amount), 
+                                                                uint128_t(interest_rate_1e6), 
+                                                                SCALE_FACTOR_1E8 
+                                                                );
+    const uint128_t interest_per_second_1e18    = mulDiv128 (   yearly_interest, 
+                                                                SCALE_FACTOR_1E18, 
+                                                                uint128_t(days_to_seconds(365))
+                                                                );
+
+    if( balances_t.find( creator.value ) == balances_t.end() ){
+        balances_t.emplace(creator, [&](auto &_balance){
+            _balance.owner                      = creator;
+            _balance.balance                    = ZERO_LSWAX;
+        });
+    }
+
+    listings_t.emplace(creator, [&](auto &_listing){
+        _listing.listing_id                 = g.total_listings_created;
+        _listing.creator                    = creator;
+        _listing.interest_rate_1e6          = interest_rate_1e6;
+        _listing.listing_price              = listing_price;
+        _listing.status                     = status_to_uint8_t( AWAITING_DEPOSIT );
+        _listing.assets_to_assert           = assets_to_assert;
+        _listing.is_whitelisted             = is_whitelisted;
+        _listing.whitelisted_wallets        = whitelisted_wallets;
+        _listing.borrower_balance           = ZERO_LSWAX;
+        _listing.interest_per_second_1e18   = interest_per_second_1e18;
+        _listing.accrued_interest_1e18      = 0;
+        _listing.last_update_time           = now();
+    });
+
+    g.total_listings_created ++;
+    global_s.set(g, _self);
+
+}
+
+/**
+ * opens a `balance` row for `user` if it doesnt exist
+ * 
+ * @param user - wallet address of the user to register
+ */
+
+ACTION lending::registeruser(const name& user){
+    require_auth( user );
+
+    if( balances_t.find( user.value ) == balances_t.end() ){
+        balances_t.emplace(user, [&](auto &_bal){
+            _bal.owner      = user;
+            _bal.balance    = ZERO_LSWAX;
+        });
+    }
+}
+
+ACTION lending::withdraw(const name& user){
+    require_auth( user );
+    balances bal = get_balance( user );
+
+    check( bal.balance > ZERO_LSWAX, "you don't have anything to withdraw" );
+
+    asset amount_to_send    = bal.balance;
+    bal.balance             = ZERO_LSWAX;
+
+    set_balance( bal );
+    transfer_tokens( user, amount_to_send, LSWAX_CONTRACT, std::string("withdrawal from WaxDAO p2p NFT lending protocol") );
+    log_balances( {bal} );
+}
