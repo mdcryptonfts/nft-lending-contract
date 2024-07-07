@@ -1,5 +1,7 @@
-# Token Farm Contract
+# NFT Lending Smart Contract
 
-This repo contains the smart contract for WaxDAO's single sided token staking farms. Users can create a farm for any fungible token, and add up to 10 different reward tokens for it.
+This repo contains the smart contract for WaxDAO's NFT lending protocol. Full documentation for this project can be found [in our Gitbook](https://waxdao.gitbook.io/waxdao/products/nft-lending)
 
-The main contract is located in `/tf.waxdao`, the other directories are external contracts that are used for unit testing purposes. Unit tests can be found in `tf.waxdao/tests`
+Contracts are located in the `/lend.waxdao/contracts` directory.
+
+There is also a list of unit tests in `/lend.waxdao/tests`. Some other miscellaneous contracts are also in this repo, in order to provide the necessary environment for unit tests to function properly.

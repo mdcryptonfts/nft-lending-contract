@@ -98,6 +98,13 @@ ACTION lending::init(){
     g.max_whitelist_size          = 500;
     g.treasury_interest_share_1e6 = 5 * SCALE_FACTOR_1E6;     // 5%
     global_s.set(g, _self);
+
+    balances_t.emplace(_self, [&](auto &_bal){
+        _bal.owner              = TREASURY_WALLET;
+        _bal.balance            = ZERO_LSWAX;
+        _bal.loans_repaid       = 0;
+        _bal.loans_liquidated   = 0;
+    });
 }
 
 
