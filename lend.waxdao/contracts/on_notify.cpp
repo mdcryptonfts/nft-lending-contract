@@ -21,9 +21,11 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         check( listing.status == status_to_uint8_t( AWAITING_DEPOSIT ), "listing has already moved past the deposit stage" );
         check( listing.assets_to_assert.size() == ids.size(), "amount of NFTs sent does not match listing size" );
         
-        for(uint64_t nft : ids){
+        atomicassets::assets_t assets = atomicassets::get_assets( _self );
 
-            check( owns_asset( _self, nft ), "one of the assets could not be located" );
+        for(uint64_t& nft : ids){
+
+            assets.require_find( nft, "one of the assets could not be located" );
 
             check(  std::find( listing.assets_to_assert.begin(), listing.assets_to_assert.end(), nft ) 
                     != listing.assets_to_assert.end(), "you deposited an NFT without asserting it" );
@@ -49,9 +51,11 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         check( loan.borrower == owner, "only the borrower can return borrowed NFTs" );   
         check( loan.asset_ids.size() == ids.size(), "amount of NFTs sent does not match listing size" );
 
-        for(uint64_t nft : ids){
+        atomicassets::assets_t assets = atomicassets::get_assets( _self );
 
-            check( owns_asset( _self, nft ), "one of the assets could not be located" );
+        for(uint64_t& nft : ids){
+
+            assets.require_find( nft, "one of the assets could not be located" );
 
             check(  std::find( loan.asset_ids.begin(), loan.asset_ids.end(), nft ) 
                     != loan.asset_ids.end(), "one of the NFTs doesn't match this loan" );

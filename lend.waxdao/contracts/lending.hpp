@@ -116,7 +116,6 @@ CONTRACT lending : public contract {
         bool is_admin(global& g, const name& user);
         inline uint64_t now();
         uint128_t owed(const listings& loan);
-        bool owns_asset(const name& wallet, const uint64_t& asset_id);
         std::vector<std::string> parse_memo(std::string memo);
         void set_balance(const balances& balance);
         void set_listing(const listings& listing);

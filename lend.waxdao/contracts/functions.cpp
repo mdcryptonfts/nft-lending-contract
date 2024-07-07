@@ -100,7 +100,7 @@ listings lending::get_listing(const uint64_t& listing_id){
  * 
  * Note: 1e6 scaling does result in a small cushion, so it's possible
  * that a borrower's health factor could be 80.00000001 % for example,
- * and show as 80%. This is considered acceptable as it doesn't pose
+ * and show as 80.000000%. This is considered acceptable as it doesn't pose
  * any risk, and gives users a very small extra window to add collateral.
  * 
  * @param loan - `listings` struct containing `loan` data
@@ -254,21 +254,6 @@ uint128_t lending::owed(const listings& loan){
 
   uint64_t seconds_elapsed = now() - loan.last_update_time;
   return safecast::mul( loan.interest_per_second_1e18, uint128_t(seconds_elapsed) );
-}
-
-/**
- * checks the atomicassets contract to verify ownership of an asset
- * 
- * @param wallet - wax address that should own the NFT
- * @param asset_id - the asset_id of the NFT we are checking
- * 
- * @return bool - whether or not ownership has been confirmed
- */
-
-bool lending::owns_asset(const name& wallet, const uint64_t& asset_id){
-  atomicassets::assets_t assets = atomicassets::get_assets( wallet );
-  if( assets.find( asset_id ) != assets.end() ) return true;
-  return false;
 }
 
 std::vector<std::string> lending::parse_memo(std::string memo) {
