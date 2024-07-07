@@ -37,6 +37,17 @@ function incrementTime(seconds = TEN_MINUTES) {
     return blockchain.addTime(time);
 }
 
+const getAllBalances = async (log = false) => {
+    const bals = await contracts.lending.tables
+        .balances(scopes.lending)
+        .getTableRows()
+    if(log){
+        console.log('balances:')
+        console.log(bals)  
+    }
+    return bals 
+}
+
 const getAtomicConfig = async (log = false) => {
     const g = await contracts.atomicassets.tables
         .config(scopes.atomicassets)
@@ -149,6 +160,7 @@ module.exports = {
     a, b, c, d, e,
     blockchain,
     contracts,
+    getAllBalances,
     getAssets,
     getFusionState,
     getLendingState,

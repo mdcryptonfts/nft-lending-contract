@@ -98,6 +98,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         listings listing = get_listing( listing_id );
 
         check( listing.status == status_to_uint8_t( DEPOSIT_MADE ), "listing is not borrowable at this stage" );
+        check( listing.creator != from, "you can not borrow your own listing" );
 
         if( listing.is_whitelisted ){
             check(  std::find( listing.whitelisted_wallets.begin(), listing.whitelisted_wallets.end(), from ) 

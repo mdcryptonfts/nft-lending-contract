@@ -20,6 +20,16 @@ ACTION lending::addadmin(const name& admin_to_add){
     global_s.set(g, _self);
 }
 
+/**
+ * allows a lender to collect fees from listings
+ * 
+ * Note: this action doesn't actually transfer fees to the lender.
+ * It processes the loans that they pass to the action, and applies 
+ * any pending interest to their `balance`. Lenders can call the
+ * `withdraw` action after calling this one, to have the fees
+ * transferred to their wallet
+ */
+
 ACTION lending::claimfees(const name& lender, const vector<uint64_t>& listing_ids){
     require_auth( lender );
     global g = global_s.get();
@@ -48,6 +58,7 @@ ACTION lending::claimfees(const name& lender, const vector<uint64_t>& listing_id
             treasury_balance.balance.amount     += treasury_share;
             lender_balance.balance.amount       += lender_share;
             loan.borrower_balance.amount        -= amount_to_debit;
+            loan.accrued_interest_1e18          =  0;
         }
 
         set_listing( loan );
@@ -111,14 +122,15 @@ ACTION lending::init(){
 ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
     require_auth( liquidator );
 
-    global g = global_s.get();
+    global      g       = global_s.get();
+    listings    loan    = get_listing( listing_id );
 
-    listings loan               = get_listing( listing_id );
+    check( loan.status == status_to_uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+
     balances liquidator_balance = get_balance( liquidator );
     balances borrower_balance   = get_balance( loan.borrower );
     balances lender_balance     = get_balance( loan.creator );
 
-    check( loan.status == status_to_uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
     update_loan( loan );
 
     check( health_factor( loan, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );

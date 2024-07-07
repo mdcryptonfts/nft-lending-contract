@@ -183,9 +183,9 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
   fusion::global  fs        = fusion_state_s.get();
   balances        treasury  = get_balance( g.treasury_wallet );
 
-  int64_t initial_loan_value    = calculate_lswax_output( loan.listing_price.amount, fs );
-  lender.balance.amount         += initial_loan_value;
-  loan.borrower_balance.amount  -= initial_loan_value;
+  int64_t initial_loan_value    =   calculate_lswax_output( loan.listing_price.amount, fs );
+  lender.balance.amount         +=  initial_loan_value;
+  loan.borrower_balance.amount  -=  initial_loan_value;
 
   asset lswax_owed = interest_as_lswax( loan );
 
@@ -204,7 +204,7 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
     // or there is some collateral but not enough to cover the liquidation penalty
     // liquidators should act in a timely fashion to ensure they always get the max reward
     if( loan.borrower_balance.amount > 0 ){
-      
+
       int64_t max_penalty               = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
       int64_t actual_penalty            = std::min( max_penalty, loan.borrower_balance.amount );
       int64_t liquidator_penalty_share  = calculate_asset_share( actual_penalty, g.liquidator_share_1e6 );
