@@ -2,7 +2,7 @@ const { Blockchain, nameToBigInt, TimePoint, expectToThrow } = require("@eosnetw
 const { Asset, Int64, Name, UInt64, UInt128, TimePointSec } = require('@wharfkit/antelope');
 const { assert } = require("chai");
 const blockchain = new Blockchain();
-const { wax } = require("./helpers.ts")
+const { lswax, swax, wax } = require("./helpers.ts")
 
 const [a, b, c, d, e] = blockchain.createAccounts('mike', 'waxdao', 'fees.waxdao', 'eosio', 'alice')
 
@@ -21,6 +21,7 @@ const scopes = {
 const initial_state = {
     chain_time: 1710460800,
     lswax_supply: `46116860184.27387903 LSWAX`,
+    swax_supply: `46116860184.27387903 SWAX`,
     wax_supply: `46116860184.27387903 WAX`,
 }
 
@@ -96,11 +97,15 @@ const schema_format = [
 const init = async () => {
     await setTime(initial_state.chain_time);
     await contracts.lswax.actions.create(['dapp.fusion', initial_state.lswax_supply]).send();
+    await contracts.lswax.actions.create(['dapp.fusion', initial_state.swax_supply]).send();
     await contracts.wax.actions.create(['eosio', initial_state.wax_supply]).send();
     await contracts.wax.actions.issue(['eosio', initial_state.wax_supply, 'issuing wax']).send('eosio@active');
-    await contracts.wax.actions.transfer(['eosio', 'mike', wax(1000), 'sending wax to mike']).send('eosio@active');
+    await contracts.wax.actions.transfer(['eosio', 'mike', wax(100000), 'sending wax to mike']).send('eosio@active');
+    await contracts.wax.actions.transfer(['eosio', 'waxdao', wax(100000), 'sending wax to waxdao']).send('eosio@active');
+    await contracts.wax.actions.transfer(['eosio', 'dapp.fusion', wax(1000), 'sending wax to dapp.fusion']).send('eosio@active');
     await contracts.lending.actions.init([]).send('lend.waxdao@active');
     await contracts.atomicassets.actions.init([]).send('atomicassets@active');
+    await contracts.fusion.actions.init([wax(1000)]).send('dapp.fusion@active');
     await contracts.atomicassets.actions.admincoledit([col_format]).send('atomicassets@active')
     await contracts.atomicassets.actions.createcol(['mike', 'testcollec12', true, ['mike'], [], 0.1, collection_data]).send('mike@active');
     await contracts.atomicassets.actions.createschema(['mike', 'testcollec12', 'testschema', schema_format]).send('mike@active');
@@ -108,13 +113,23 @@ const init = async () => {
     await contracts.atomicassets.actions.mintasset(['mike', 'testcollec12', 'testschema', -1, 'mike', [], [], []]).send('mike@active');
 }
 
+const stake = async (user, amount, liquify = false, liquify_amount = amount) => {
+    const action = await contracts.fusion.actions.stake([user]).send(`${user}@active`);
+    await contracts.wax.actions.transfer([user, 'dapp.fusion', wax(amount), 'stake']).send(`${user}@active`);
+    if(liquify){
+        await contracts.fusion.actions.liquify([user, swax(liquify_amount)]).send(`${user}@active`);
+    }
+}
+
 module.exports = {
     a, b, c, d, e,
     blockchain,
     contracts,
+    getAssets,
     getLoans,
     incrementTime,
     init,
     initial_state,
     setTime,
+    stake
 }

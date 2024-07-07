@@ -1,9 +1,9 @@
 const { nameToBigInt, TimePoint, expectToThrow } = require("@eosnetwork/vert");
 const { Asset, Int64, Name, UInt64, UInt128, TimePointSec } = require('@wharfkit/antelope');
 const { assert } = require("chai");
-const { wax } = require("./helpers.ts");
+const { ERR_LISTING_DOESNT_EXIST, lswax, swax, wax } = require("./helpers.ts");
 
-const { a, b, c, d, e, blockchain, contracts, getLoans, init, initial_state, incrementTime } = require("./setup.spec.ts")
+const { blockchain, contracts, getAssets, getLoans, init, initial_state, incrementTime, stake } = require("./setup.spec.ts")
 
 /* Runs before each test */
 beforeEach(async () => {
@@ -20,9 +20,9 @@ afterEach(async () => {
  * Contracts Needed:
  * 
  * ✔️ Atomicassets
- * token.fusion
+ * ✔️ token.fusion
  * ✔️ eosio.token
- * dapp.fusion
+ * ✔️ dapp.fusion
  * 
  * Possibly cpu.fusion and/or pol.fusion (accounts should be fine instead of contracts)
  */
@@ -95,3 +95,47 @@ describe('\n\ncreate listing', () => {
     });                         
 });
 
+describe('\n\nstart_loan memo', () => {
+
+    it('error: wrong contract', async () => {
+        const action = contracts.wax.actions.transfer(['waxdao', 'lend.waxdao', wax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: token does not match the expected contract` );
+    });  
+         
+    it('error: incomplete memo', async () => {
+        await stake('waxdao', wax(100), true);
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: memo for start_loan operation is incomplete` );
+    });       
+
+    it('error: call registeruser first', async () => {
+        await stake('waxdao', wax(100), true);
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: you must call the registeruser action first` );
+    });    
+
+    it('error: listing doesnt exist', async () => {
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, ERR_LISTING_DOESNT_EXIST );
+    });     
+      
+    it('error: not borrowable at this stage', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [222], false, []]).send('mike@active');
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: listing is not borrowable at this stage` );
+    });     
+
+    it('error: not whitelisted', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [1099511627776], true, ['mike']]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: you are not whitelisted for this listing` );
+    });      
+
+});
