@@ -186,6 +186,9 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
 
   if( lswax_owed > ZERO_LSWAX ){
 
+    // this needs to be refactored
+    // the 5% penalty is applied to the original loan, not the interest
+
     int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.borrower_balance.amount );
     int64_t penalty_share     = calculate_asset_share( amount_to_debit, g.liquidation_fee_1e6 );
     int64_t liquidator_share  = calculate_asset_share( penalty_share, g.liquidator_share_1e6 );
