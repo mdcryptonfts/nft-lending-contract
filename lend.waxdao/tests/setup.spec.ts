@@ -15,7 +15,9 @@ const contracts = {
 }
 
 const scopes = {
-    atomicassets: contracts.atomicassets.value
+    atomicassets: contracts.atomicassets.value,
+    fusion: contracts.fusion.value,
+    lending: contracts.lending.value
 }
 
 const initial_state = {
@@ -56,6 +58,28 @@ const getAssets = async (user, log = false) => {
         console.log(assets)  
     }
     return assets 
+}
+
+const getFusionState = async (log = false) => {
+    const g = await contracts.fusion.tables
+        .global(scopes.fusion)
+        .getTableRows()[0]
+    if(log){
+        console.log('fusion state:')
+        console.log(g)  
+    }
+    return g    
+}
+
+const getLendingState = async (log = false) => {
+    const g = await contracts.lending.tables
+        .global(scopes.lending)
+        .getTableRows()[0]
+    if(log){
+        console.log('lending state:')
+        console.log(g)  
+    }
+    return g    
 }
 
 const getLoans = async (log = false) => {
@@ -126,6 +150,8 @@ module.exports = {
     blockchain,
     contracts,
     getAssets,
+    getFusionState,
+    getLendingState,
     getLoans,
     incrementTime,
     init,

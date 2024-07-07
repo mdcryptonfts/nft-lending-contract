@@ -1,6 +1,9 @@
 // Error Messages
 const ERR_LISTING_DOESNT_EXIST = "eosio_assert: listing ID not found";
 
+// Enums
+const STATUSES = Object.freeze({ AWAITING_DEPOSIT: 0, DEPOSIT_MADE: 1, BORROWED: 2, LIQUIDATED: 3 });
+
 const lswax = (amount) => {
     return `${parseFloat(amount).toFixed(8)} LSWAX`
 }
@@ -10,11 +13,13 @@ const swax = (amount) => {
 }
 
 const wax = (amount) => {
+    //console.log(`${parseFloat(amount).toFixed(8)} WAX`);
     return `${parseFloat(amount).toFixed(8)} WAX`
 }
 
 module.exports = {
     ERR_LISTING_DOESNT_EXIST,
+    STATUSES,
     lswax,
     swax,
     wax

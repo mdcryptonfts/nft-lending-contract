@@ -98,6 +98,11 @@ listings lending::get_listing(const uint64_t& listing_id){
 /**
  * calculates the LTV (health_factor) for a `loan`
  * 
+ * Note: 1e6 scaling does result in a small cushion, so it's possible
+ * that a borrower's health factor could be 80.00000001 % for example,
+ * and show as 80%. This is considered acceptable as it doesn't pose
+ * any risk, and gives users a very small extra window to add collateral.
+ * 
  * @param loan - `listings` struct containing `loan` data
  * @param g - `global` singleton
  * 
@@ -109,11 +114,10 @@ uint64_t lending::health_factor(const listings& loan, const global& g){
   fusion::global fs = fusion_state_s.get();
 
   const int64_t user_wax_value = calculate_wax_output( loan.borrower_balance.amount, fs );
-  const int64_t max_borrowable = calculate_asset_share( user_wax_value, g.max_ltv_1e6 );
 
   const uint128_t   interest        = safecast::div( loan.accrued_interest_1e18, SCALE_FACTOR_1E18 );
   const int64_t     total_borrowed  = safecast::add( loan.listing_price.amount, safecast::safe_cast<int64_t>(interest) );
-  const uint128_t   health_128      = mulDiv128( uint128_t(total_borrowed), SCALE_FACTOR_1E8, uint128_t(max_borrowable) );
+  const uint128_t   health_128      = mulDiv128( uint128_t(total_borrowed), SCALE_FACTOR_1E8, uint128_t(user_wax_value) );
 
   return safecast::safe_cast<uint64_t>(health_128);
 }

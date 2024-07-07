@@ -1,9 +1,10 @@
 const { nameToBigInt, TimePoint, expectToThrow } = require("@eosnetwork/vert");
 const { Asset, Int64, Name, UInt64, UInt128, TimePointSec } = require('@wharfkit/antelope');
 const { assert } = require("chai");
-const { ERR_LISTING_DOESNT_EXIST, lswax, swax, wax } = require("./helpers.ts");
+const { ERR_LISTING_DOESNT_EXIST, STATUSES, lswax, swax, wax } = require("./helpers.ts");
 
-const { blockchain, contracts, getAssets, getLoans, init, initial_state, incrementTime, stake } = require("./setup.spec.ts")
+const { blockchain, contracts, getAssets, getFusionState, getLendingState, getLoans, init, initial_state, 
+        incrementTime, stake } = require("./setup.spec.ts")
 
 /* Runs before each test */
 beforeEach(async () => {
@@ -138,4 +139,23 @@ describe('\n\nstart_loan memo', () => {
         await expectToThrow( action, `eosio_assert: you are not whitelisted for this listing` );
     });      
 
+    it('error: bad health factor', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: the LTV on this loan would be above the max health factor` );
+    }); 
+
+    it('success', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        const loans = await getLoans();
+        assert( loans.length == 1, "loans length should be 1" );
+        assert( loans[0].status == STATUSES.BORROWED, "loan status should be borrowed" );
+    });
 });
