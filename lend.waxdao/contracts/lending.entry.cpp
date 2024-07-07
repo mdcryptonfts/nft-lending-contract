@@ -124,9 +124,6 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
     check( health_factor( loan, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
 
     internal_liquidate_listing( loan, lender_balance, borrower_balance, liquidator_balance, g );
-
-    log_balances( {liquidator_balance, borrower_balance, lender_balance} );
-    log_listings( {loan} );
 }
 
 /**

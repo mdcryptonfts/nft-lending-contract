@@ -180,7 +180,8 @@ void lending::internal_finalize_listing(listings& loan, balances& lender, balanc
 
 void lending::internal_liquidate_listing(listings& loan, balances& lender, balances& borrower, balances& liquidator, global& g){
 
-  fusion::global fs = fusion_state_s.get();
+  fusion::global  fs        = fusion_state_s.get();
+  balances        treasury  = get_balance( g.treasury_wallet );
 
   int64_t initial_loan_value    = calculate_lswax_output( loan.listing_price.amount, fs );
   lender.balance.amount         += initial_loan_value;
@@ -190,19 +191,29 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
 
   if( lswax_owed > ZERO_LSWAX ){
 
-    // this needs to be refactored
-    // the 5% penalty is applied to the original loan, not the interest
+    // interest owed has a higher priority than the liquidation penalty,
+    // so it's handled first
+    int64_t interest                  =   std::min( lswax_owed.amount, loan.borrower_balance.amount );
+    int64_t treasury_interest_share   =   calculate_asset_share( interest, g.treasury_interest_share_1e6 );
+    int64_t lender_interest_share     =   safecast::sub( interest, treasury_interest_share );
+    lender.balance.amount             +=  lender_interest_share;
+    treasury.balance.amount           +=  treasury_interest_share;
+    loan.borrower_balance.amount      -=  interest;
 
-    int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.borrower_balance.amount );
-    int64_t penalty_share     = calculate_asset_share( amount_to_debit, g.liquidation_fee_1e6 );
-    int64_t liquidator_share  = calculate_asset_share( penalty_share, g.liquidator_share_1e6 );
-    int64_t treasury_share    = safecast::sub( penalty_share, liquidator_share );
-    int64_t lender_share      = safecast::sub( amount_to_debit, penalty_share );
+    // if significant interest accrued, it's possible there is either no collateral left,
+    // or there is some collateral but not enough to cover the liquidation penalty
+    // liquidators should act in a timely fashion to ensure they always get the max reward
+    if( loan.borrower_balance.amount > 0 ){
+      
+      int64_t max_penalty               = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
+      int64_t actual_penalty            = std::min( max_penalty, loan.borrower_balance.amount );
+      int64_t liquidator_penalty_share  = calculate_asset_share( actual_penalty, g.liquidator_share_1e6 );
+      int64_t treasury_penalty_share    = safecast::sub( actual_penalty, liquidator_penalty_share );
 
-    lender.balance.amount         += lender_share;
-    loan.borrower_balance.amount  -= amount_to_debit;
-    liquidator.balance.amount     += liquidator_share;
-    add_to_treasury( treasury_share, g );
+      loan.borrower_balance.amount  -= actual_penalty;
+      liquidator.balance.amount     += liquidator_penalty_share;
+      treasury.balance.amount       += treasury_penalty_share;
+    }
   }
 
   borrower.balance            += loan.borrower_balance;
@@ -216,7 +227,11 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
   set_balance( lender );
   set_balance( borrower );
   set_balance( liquidator );
+  set_balance( treasury );
   set_listing( loan );
+
+  log_balances( {lender, borrower, liquidator, treasury} );
+  log_listings( {loan} );  
 }
 
 /**
