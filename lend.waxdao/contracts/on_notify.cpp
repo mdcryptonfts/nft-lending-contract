@@ -138,7 +138,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         check( health_factor( offer.price, offer.collateral, 0, g ) <= g.max_ltv_1e6, "unacceptable health factor, add more collateral" );
 
         set_offer( offer, listing_id );
-        log_offer( offer );
+        log_offer( listing_id, offer );
 
         return;
     }    

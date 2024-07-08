@@ -31,7 +31,7 @@ ACTION lending::acceptoffer(const uint64_t& listing_id, const name& borrower, co
     set_listing( loan );
     set_offer( offer, listing_id );
     log_listings( {loan} );
-    log_offer( offer );
+    log_offer( listing_id, offer );
     transfer_nfts( borrower, loan.asset_ids, std::string("accepted offer from WaxDAO peer to peer NFT lending protocol") );
 }
 
@@ -60,7 +60,7 @@ ACTION lending::canceloffer(const uint64_t& listing_id, const name& borrower){
     offer.collateral        = ZERO_LSWAX;
 
     set_offer( offer, listing_id );
-    log_offer( offer );
+    log_offer( listing_id, offer );
 
     if( collateral > ZERO_LSWAX ){
         transfer_tokens( borrower, collateral, LSWAX_CONTRACT, std::string("cancelled offer on WaxDAO peer to peer NFT lending protocol") );
@@ -261,7 +261,7 @@ ACTION lending::makeoffer(  const name&             borrower,
     global_s.set(g, _self);
 
     offers offer = get_offer( listing_id, borrower );
-    log_offer( offer );
+    log_offer( listing_id, offer );
 }
 
 /**
@@ -384,7 +384,7 @@ ACTION lending::rejectoffer(const uint64_t& listing_id, const name& borrower){
     offer.status = uint8_t(OFFER_REJECTED);
 
     set_offer( offer, listing_id );
-    log_offer( offer );
+    log_offer( listing_id, offer );
 }
 
 ACTION lending::withdraw(const name& user){

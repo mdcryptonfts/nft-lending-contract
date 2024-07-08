@@ -277,6 +277,10 @@
             "base": "",
             "fields": [
                 {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
                     "name": "offer",
                     "type": "offers"
                 }

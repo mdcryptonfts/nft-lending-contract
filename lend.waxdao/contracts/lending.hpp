@@ -95,7 +95,7 @@ CONTRACT lending : public contract {
         // Log Actions
         ACTION logbalances(const vector<balances>& bals);
         ACTION loglistings(const vector<listings>& loans);
-        ACTION logoffer(const offers& offer);
+        ACTION logoffer(const uint64_t& listing_id, const offers& offer);
 
         // Notifications
         [[eosio::on_notify("atomicassets::transfer")]] void receive_nft_transfer(name owner, name receiver, vector<uint64_t>& ids, std::string memo);
@@ -145,7 +145,7 @@ CONTRACT lending : public contract {
         // Log Functions
         void log_balances(const vector<balances>& bals);
         void log_listings(const vector<listings>& loans);
-        void log_offer(const offers& offer);
+        void log_offer(const uint64_t& listing_id, const offers& offer);
     
         // Safemath
         using uint256_t = math::wide_integer::uint256_t;
