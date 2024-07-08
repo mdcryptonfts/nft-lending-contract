@@ -123,7 +123,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
     }    
 
     // fund_offer memo is used to add initial collateral to an offer
-    if( memo_parts[1] == "fund_offer" ){
+    else if( memo_parts[1] == "fund_offer" ){
         check( tkcontract == LSWAX_CONTRACT, "token does not match the expected contract" );
         check( memo_parts.size() >= 3, "memo for fund_offer operation is incomplete" );
 

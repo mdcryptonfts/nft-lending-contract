@@ -27,7 +27,7 @@ afterEach(async () => {
  * 
  */
 
-describe('\n\nnewlisting action', () => {
+describe('newlisting action', () => {
 
     it('error: missing auth', async () => {
         const action = contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [222], false, []]).send('eosio@active');
@@ -95,7 +95,7 @@ describe('\n\nnewlisting action', () => {
     });                         
 });
 
-describe('\n\nstart_loan memo', () => {
+describe('start_loan memo', () => {
 
     it('error: wrong contract', async () => {
         const action = contracts.wax.actions.transfer(['waxdao', 'lend.waxdao', wax(100), '|start_loan|0|']).send('waxdao@active');
@@ -168,7 +168,7 @@ describe('\n\nstart_loan memo', () => {
     });
 });
 
-describe('\n\nliquidate action', () => {
+describe('liquidate action', () => {
 
     it('error: missing auth', async () => {
         const action = contracts.lending.actions.liquidate(['mike', 0]).send('eosio@active');
@@ -265,7 +265,7 @@ describe('\n\nliquidate action', () => {
 
 });
 
-describe('\n\nclaimfees action', () => {
+describe('claimfees action', () => {
 
     it('error: missing auth', async () => {
         const action = contracts.lending.actions.claimfees(['mike', [0]]).send('eosio@active');
@@ -308,7 +308,7 @@ describe('\n\nclaimfees action', () => {
 
 });
 
-describe('\n\neraseloan action', () => {
+describe('eraseloan action', () => {
 
     it('error: listing doesnt exist', async () => {
         const action = contracts.lending.actions.eraseloan([0]).send('mike@active');
@@ -351,7 +351,7 @@ describe('\n\neraseloan action', () => {
 
 });
 
-describe('\n\nadd_collateral memo', () => {
+describe('add_collateral memo', () => {
 
     it('error: wrong contract', async () => {
         const action = contracts.wax.actions.transfer(['waxdao', 'lend.waxdao', wax(100), '|add_collateral|0|']).send('waxdao@active');
@@ -404,7 +404,7 @@ describe('\n\nadd_collateral memo', () => {
 
 });
 
-describe('\n\nreturn_borrowed_nfts memo', () => {
+describe('return_borrowed_nfts memo', () => {
          
     it('error: incomplete memo', async () => {
         await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
@@ -470,4 +470,45 @@ describe('\n\nreturn_borrowed_nfts memo', () => {
         almost_equal( parseFloat(treasury_bal?.balance), expected_interest * 0.05 );
         almost_equal( parseFloat(waxdao_bal?.balance), 100 - expected_interest );
     });    
+});
+
+describe('foreclose action', () => {
+
+    it('error: missing auth of creator', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        const action = contracts.lending.actions.foreclose([0]).send('eosio@active');
+        await expectToThrow( action, `missing required authority mike` );
+    });  
+
+    it('error: listing doesnt exist', async () => {
+        const action = contracts.lending.actions.foreclose([0]).send('mike@active');
+        await expectToThrow( action, ERR_LISTING_DOESNT_EXIST );
+    });   
+     
+    it('error: must be in borrowed stage', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        const action = contracts.lending.actions.foreclose([0]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: loan is not in a stage where it can be foreclosed` );
+    }); 
+
+    it('error: health factor still ok', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        const action = contracts.lending.actions.foreclose([0]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: the health factor on this loan is still ok` );  
+    });    
+
+    it('success', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await incrementTime(86400*800);
+        await contracts.lending.actions.foreclose([0]).send('mike@active');
+    });             
+
 });

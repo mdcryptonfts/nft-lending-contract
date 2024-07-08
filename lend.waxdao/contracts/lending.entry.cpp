@@ -144,7 +144,7 @@ ACTION lending::foreclose(const uint64_t& listing_id){
 
     require_auth( loan.creator );
 
-    check( loan.status == uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+    check( loan.status == uint8_t( BORROWED ), "loan is not in a stage where it can be foreclosed" );
 
     balances borrower_balance   = get_balance( loan.borrower );
     balances lender_balance     = get_balance( loan.creator );
