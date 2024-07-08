@@ -115,6 +115,17 @@ const getLoans = async (log = false) => {
     return loans 
 }
 
+const getOffers = async (listing_id, log = false) => {
+    const offers = await contracts.lending.tables
+        .offers(BigInt(listing_id))
+        .getTableRows()
+    if(log){
+        console.log('offers:')
+        console.log(offers)  
+    }
+    return offers 
+}
+
 const collection_data = [
     { first: "name", second: ["string", "Test Col"] },
     { first: "description", second: ["string", "something blah"] },
@@ -177,6 +188,7 @@ module.exports = {
     getFusionState,
     getLendingState,
     getLoans,
+    getOffers,
     incrementTime,
     init,
     initial_state,
