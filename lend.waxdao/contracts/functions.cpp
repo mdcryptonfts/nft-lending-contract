@@ -130,8 +130,7 @@ uint64_t lending::health_factor(const asset& price, const asset& collateral, con
 
   fusion::global fs = fusion_state_s.get();
 
-  const int64_t user_wax_value = calculate_wax_output( collateral.amount, fs );
-
+  const int64_t     user_wax_value  = calculate_wax_output( collateral.amount, fs );
   const uint128_t   interest        = safecast::div( accrued_interest, SCALE_FACTOR_1E18 );
   const int64_t     total_borrowed  = safecast::add( price.amount, safecast::safe_cast<int64_t>(interest) );
   const uint128_t   health_128      = mulDiv128( uint128_t(total_borrowed), SCALE_FACTOR_1E8, uint128_t(user_wax_value) );
@@ -160,9 +159,17 @@ asset lending::interest_as_lswax(const listings& loan){
 /**
  * pays out a repaid loan and resets its state so it can be borrowed from again
  * 
+ * NOTE: When finalizing, all accrued interest (up to the borrower's full collateral)
+ * will be used to repay the loan. It is expected that the buyer will almost always
+ * be able to get back (at minimum) the original listing price, because liquidators
+ * have an incentive to make sure loans never reach that stage. If for some reason
+ * a loan's interest does eat away at a lot of collateral, it may make more sense
+ * for the borrower to just default on the loan (keep the NFTs) instead.
+ * 
  * @param loan - `listings` struct with the loan data
  * @param lender - `balances` struct with loan creator's balance
  * @param borrower - `balances` struct with loan borrower's balanace
+ * @param g - global singleton
  */
 
 void lending::internal_finalize_listing(listings& loan, balances& lender, balances& borrower, global& g){
