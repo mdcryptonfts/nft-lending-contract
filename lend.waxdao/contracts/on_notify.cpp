@@ -128,8 +128,8 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         check( memo_parts.size() >= 3, "memo for fund_offer operation is incomplete" );
 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
+        
         offers offer = get_offer( listing_id, from );
-
         check( offer.status == uint8_t( OFFER_CREATED ), "offer can not be funded at this stage" );
 
         offer.borrower_balance      +=  quantity;

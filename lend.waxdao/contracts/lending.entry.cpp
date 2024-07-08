@@ -8,6 +8,33 @@
 
 //contractName: lending
 
+ACTION lending::acceptoffer(const uint64_t& listing_id, const name& borrower, const asset& price, const uint64_t& interest_rate_1e6){
+    global      g       = global_s.get();
+    listings    loan    = get_listing( listing_id );
+    offers      offer   = get_offer( listing_id, borrower );
+
+    require_auth( loan.creator );
+    check( offer.price == price, "offer price is not the price you specified" );
+    check( offer.interest_rate_1e6 == interest_rate_1e6, "offer interest rate is not what you specified" );
+    check( offer.status == uint8_t(OFFER_FUNDED), "offer needs to be in the FUNDED stage to accept it" );
+    check( loan.status == uint8_t(DEPOSIT_MADE), "offer can not be accepted while loan is in this stage" );
+
+    loan.status                     = uint8_t(BORROWED);
+    loan.borrower                   = borrower;
+    loan.borrower_balance           = offer.borrower_balance;
+    loan.listing_price              = offer.price;
+    loan.interest_rate_1e6          = interest_rate_1e6;
+    loan.accrued_interest_1e18      = 0;
+    loan.interest_per_second_1e18   = calculate_interest_rate( price, interest_rate_1e6 );
+    offer.status                    = uint8_t(OFFER_ACCEPTED);
+
+    set_listing( loan );
+    set_offer( offer, listing_id );
+    log_listings( {loan} );
+    log_offer( offer );
+    transfer_nfts( borrower, loan.asset_ids, std::string("accepted offer from WaxDAO peer to peer NFT lending protocol") );
+}
+
 ACTION lending::addadmin(const name& admin_to_add){
     require_auth( _self );
     check( is_account( admin_to_add ), "admin_to_add is not a wax account" );
@@ -18,6 +45,26 @@ ACTION lending::addadmin(const name& admin_to_add){
     
     g.admin_wallets.push_back( admin_to_add );
     global_s.set(g, _self);
+}
+
+ACTION lending::canceloffer(const uint64_t& listing_id, const name& borrower){
+
+    offers offer = get_offer( listing_id, borrower );
+
+    require_auth( offer.borrower );
+    check( offer.status == uint8_t(OFFER_CREATED) || offer.status == uint8_t(OFFER_FUNDED), 
+        "offer can not be cancelled in this stage" );
+
+    offer.status            = uint8_t(OFFER_CANCELLED);
+    asset collateral        = offer.borrower_balance;
+    offer.borrower_balance  = ZERO_LSWAX;
+
+    set_offer( offer, listing_id );
+    log_offer( offer );
+
+    if( collateral > ZERO_LSWAX ){
+        transfer_tokens( borrower, collateral, LSWAX_CONTRACT, std::string("cancelled offer on WaxDAO peer to peer NFT lending protocol") );
+    }
 }
 
 /**
@@ -90,6 +137,25 @@ ACTION lending::eraseloan(const uint64_t& listing_id){
     listings_t.erase( itr );
 }
 
+ACTION lending::foreclose(const uint64_t& listing_id){
+
+    global      g       = global_s.get();
+    listings    loan    = get_listing( listing_id );
+
+    require_auth( loan.creator );
+
+    check( loan.status == uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+
+    balances borrower_balance   = get_balance( loan.borrower );
+    balances lender_balance     = get_balance( loan.creator );
+
+    update_loan( loan );
+
+    check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
+
+    internal_foreclose_listing( loan, lender_balance, borrower_balance, g );
+}
+
 ACTION lending::init(){
     require_auth( _self );
     check( !global_s.exists(), "global singleton already exists" );
@@ -153,6 +219,7 @@ ACTION lending::makeoffer(  const name&             borrower,
     listings    loan    = get_listing( listing_id );
 
     check( loan.status == uint8_t( DEPOSIT_MADE ), "offer can not be made when the loan is in this stage" );
+    check( loan.creator != borrower, "you can not make an offer on your own listing" );
 
     if( interest_rate_1e6 < g.minimum_interest_1e6 ){
         check( false, 
@@ -249,16 +316,6 @@ ACTION lending::newlisting( const name&             creator,
         check( whitelisted_wallets.size() <= g.max_whitelist_size, "whitelist is too large" );
     }
 
-
-    const uint128_t yearly_interest             = mulDiv128(    uint128_t(listing_price.amount), 
-                                                                uint128_t(interest_rate_1e6), 
-                                                                SCALE_FACTOR_1E8 
-                                                                );
-    const uint128_t interest_per_second_1e18    = mulDiv128 (   yearly_interest, 
-                                                                SCALE_FACTOR_1E18, 
-                                                                uint128_t(days_to_seconds(365))
-                                                                );
-
     if( balances_t.find( creator.value ) == balances_t.end() ){
         balances_t.emplace(creator, [&](auto &_balance){
             _balance.owner                      = creator;
@@ -276,7 +333,7 @@ ACTION lending::newlisting( const name&             creator,
         _listing.is_whitelisted             = is_whitelisted;
         _listing.whitelisted_wallets        = whitelisted_wallets;
         _listing.borrower_balance           = ZERO_LSWAX;
-        _listing.interest_per_second_1e18   = interest_per_second_1e18;
+        _listing.interest_per_second_1e18   = calculate_interest_rate( listing_price, interest_rate_1e6 );
         _listing.accrued_interest_1e18      = 0;
         _listing.last_update_time           = now();
     });
@@ -301,6 +358,20 @@ ACTION lending::registeruser(const name& user){
             _bal.balance    = ZERO_LSWAX;
         });
     }
+}
+
+ACTION lending::rejectoffer(const uint64_t& listing_id, const name& borrower){
+
+    listings    loan    = get_listing( listing_id );
+    offers      offer   = get_offer( listing_id, borrower );
+
+    require_auth( loan.creator );
+    check( offer.status == uint8_t(OFFER_FUNDED), "offer needs to be in the FUNDED stage to reject it" );
+
+    offer.status = uint8_t(OFFER_REJECTED);
+
+    set_offer( offer, listing_id );
+    log_offer( offer );
 }
 
 ACTION lending::withdraw(const name& user){

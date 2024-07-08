@@ -65,9 +65,12 @@ CONTRACT lending : public contract {
         {}
 
         // Main Actions
+        ACTION acceptoffer(const uint64_t& listing_id, const name& borrower, const asset& price, const uint64_t& interest_rate_1e6);
         ACTION addadmin(const name& admin_to_add);
+        ACTION canceloffer(const uint64_t& listing_id, const name& borrower);
         ACTION claimfees(const name& lender, const vector<uint64_t>& listing_ids);
         ACTION eraseloan(const uint64_t& listing_id);
+        ACTION foreclose(const uint64_t& listing_id);
         ACTION init();
         ACTION liquidate(const name& liquidator, const uint64_t& listing_id);
 
@@ -86,6 +89,7 @@ CONTRACT lending : public contract {
                             );
 
         ACTION registeruser(const name& user);
+        ACTION rejectoffer(const uint64_t& listing_id, const name& borrower);
         ACTION withdraw(const name& user);
 
         // Log Actions
@@ -111,6 +115,7 @@ CONTRACT lending : public contract {
         inline eosio::permission_level active_perm();
         void add_to_treasury(const int64_t& amount, global& g);
         int64_t calculate_asset_share(const int64_t& quantity, const uint64_t& percentage);
+        uint128_t calculate_interest_rate(const asset& price, const uint64_t& rate_1e6);
         int64_t calculate_lswax_output(const int64_t& quantity, fusion::global& g);
         int64_t calculate_wax_output(const int64_t& quantity, fusion::global& g);
         inline uint64_t days_to_seconds(const uint64_t& days);
@@ -121,6 +126,7 @@ CONTRACT lending : public contract {
         uint64_t health_factor(const asset& price, const asset& collateral, const uint128_t& accrued_interest, const global& g);
         asset interest_as_lswax(const listings& loan);
         void internal_finalize_listing(listings& loan, balances& lender, balances& borrower, global& g);
+        void internal_foreclose_listing(listings& loan, balances& lender, balances& borrower, global& g);
         void internal_liquidate_listing(listings& loan, balances& lender, balances& borrower, balances& liquidator, global& g);
         bool is_admin(global& g, const name& user);
         inline uint64_t now();

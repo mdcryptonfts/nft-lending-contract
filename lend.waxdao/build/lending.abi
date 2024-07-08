@@ -4,6 +4,28 @@
     "types": [],
     "structs": [
         {
+            "name": "acceptoffer",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "borrower",
+                    "type": "name"
+                },
+                {
+                    "name": "price",
+                    "type": "asset"
+                },
+                {
+                    "name": "interest_rate_1e6",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
             "name": "addadmin",
             "base": "",
             "fields": [
@@ -36,6 +58,20 @@
             ]
         },
         {
+            "name": "canceloffer",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "borrower",
+                    "type": "name"
+                }
+            ]
+        },
+        {
             "name": "claimfees",
             "base": "",
             "fields": [
@@ -51,6 +87,16 @@
         },
         {
             "name": "eraseloan",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                }
+            ]
+        },
+        {
+            "name": "foreclose",
             "base": "",
             "fields": [
                 {
@@ -325,6 +371,20 @@
             ]
         },
         {
+            "name": "rejectoffer",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "borrower",
+                    "type": "name"
+                }
+            ]
+        },
+        {
             "name": "withdraw",
             "base": "",
             "fields": [
@@ -337,8 +397,18 @@
     ],
     "actions": [
         {
+            "name": "acceptoffer",
+            "type": "acceptoffer",
+            "ricardian_contract": ""
+        },
+        {
             "name": "addadmin",
             "type": "addadmin",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "canceloffer",
+            "type": "canceloffer",
             "ricardian_contract": ""
         },
         {
@@ -349,6 +419,11 @@
         {
             "name": "eraseloan",
             "type": "eraseloan",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "foreclose",
+            "type": "foreclose",
             "ricardian_contract": ""
         },
         {
@@ -389,6 +464,11 @@
         {
             "name": "registeruser",
             "type": "registeruser",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "rejectoffer",
+            "type": "rejectoffer",
             "ricardian_contract": ""
         },
         {

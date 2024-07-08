@@ -35,6 +35,25 @@ int64_t lending::calculate_asset_share(const int64_t& quantity, const uint64_t& 
   return mulDiv( uint64_t(quantity), percentage, SCALE_FACTOR_1E8 );
 }
 
+/**
+ * calculates the interest rate per second for a loan
+ * 
+ * @param price - the listing price of the loan
+ * @param rate_1e6 - the 1e6 scaled APR for the loan
+ * 
+ * @return uint128_t - the calculate interest rate per second, scaled by 1e18
+ */
+
+uint128_t lending::calculate_interest_rate(const asset& price, const uint64_t& rate_1e6){
+
+  const uint128_t yearly_interest = mulDiv128(  uint128_t(price.amount), 
+                                                uint128_t(rate_1e6), 
+                                                SCALE_FACTOR_1E8 
+                                                );
+
+  return mulDiv128( yearly_interest, SCALE_FACTOR_1E18, uint128_t(days_to_seconds(365)) );
+}
+
 /** 
  * converts WAX amount to its underlying lsWAX value
  * 
@@ -202,6 +221,81 @@ void lending::internal_finalize_listing(listings& loan, balances& lender, balanc
   log_listings( {loan} );
 }
 
+/**
+ * allows a loan creator to foreclose their loan if the health factor is bad
+ * 
+ * NOTE: Foreclosures differ from normal liquidations, as the `liquidator` is 
+ * the loan creator. Instead of a liquidator splitting the penalty with the 
+ * protocol, the penalty fee is added to the loan's interest. Treasury share
+ * of the liquidation is treated the same as normal interest in this case,
+ * i.e. split 95/5 instead of 50/50 (depending on global state)
+ * 
+ * @param loan - `listings` struct containing the loan data
+ * @param lender - `balances` struct containing the loan creator's balance
+ * @param borrower - `balances` struct containing the loan borrower's balance
+ * @param g - global singleton with current state
+ */
+
+void lending::internal_foreclose_listing(listings& loan, balances& lender, balances& borrower, global& g){
+
+  fusion::global  fs        = fusion_state_s.get();
+  balances        treasury  = get_balance( g.treasury_wallet );
+
+  int64_t initial_loan_value    =   calculate_lswax_output( loan.listing_price.amount, fs );
+  lender.balance.amount         +=  initial_loan_value;
+  loan.borrower_balance.amount  -=  initial_loan_value;
+
+  asset   lswax_owed  = interest_as_lswax( loan );
+  int64_t penalty     = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
+
+  if( lswax_owed > ZERO_LSWAX || penalty > 0 ){
+
+    int64_t max_interest              =   safecast::add( lswax_owed.amount, penalty );
+    int64_t actual_interest           =   std::min( max_interest, loan.borrower_balance.amount );
+    int64_t treasury_interest_share   =   calculate_asset_share( actual_interest, g.treasury_interest_share_1e6 );
+    int64_t lender_interest_share     =   safecast::sub( actual_interest, treasury_interest_share );
+    lender.balance.amount             +=  lender_interest_share;
+    treasury.balance.amount           +=  treasury_interest_share;
+    loan.borrower_balance.amount      -=  actual_interest;
+
+  }
+
+  borrower.balance            += loan.borrower_balance;
+  borrower.loans_liquidated   ++;
+
+  loan.borrower_balance       = ZERO_LSWAX;
+  loan.borrower               = ""_n;
+  loan.accrued_interest_1e18  = 0;
+  loan.status                 = uint8_t( LIQUIDATED );
+
+  set_balance( lender );
+  set_balance( borrower );
+  set_balance( treasury );
+  set_listing( loan );
+
+  log_balances( {lender, borrower, treasury} );
+  log_listings( {loan} );  
+}
+
+/**
+ * allows a third party to liquidate someone's loan if the health factor is bad
+ * 
+ * NOTE: Liquidators receive a share of the liquidation fee, the remaining amount
+ * goes to the protocol treasury. Interest owed on the loan has a higher priority
+ * than the liquidation fee, so interest is paid out first. If the borrower has 
+ * collateral left after the interest is paid, then the liquidation fee will be 
+ * applied.
+ * 
+ * This incentivizes liquidators to act in a timely fashion to ensure that they
+ * always get the max possible reward.
+ * 
+ * @param loan - `listings` struct containing the loan data
+ * @param lender - `balances` struct containing the loan creator's balance
+ * @param borrower - `balances` struct containing the loan borrower's balance
+ * @param liquidator - `balances` struct containing the liquidator's balance
+ * @param g - global singleton with current state
+ */
+
 void lending::internal_liquidate_listing(listings& loan, balances& lender, balances& borrower, balances& liquidator, global& g){
 
   fusion::global  fs        = fusion_state_s.get();
@@ -211,12 +305,11 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
   lender.balance.amount         +=  initial_loan_value;
   loan.borrower_balance.amount  -=  initial_loan_value;
 
-  asset lswax_owed = interest_as_lswax( loan );
+  asset   lswax_owed    = interest_as_lswax( loan );
+  int64_t max_penalty   = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
 
-  if( lswax_owed > ZERO_LSWAX ){
+  if( loan.borrower_balance > ZERO_LSWAX && lswax_owed > ZERO_LSWAX ){
 
-    // interest owed has a higher priority than the liquidation penalty,
-    // so it's handled first
     int64_t interest                  =   std::min( lswax_owed.amount, loan.borrower_balance.amount );
     int64_t treasury_interest_share   =   calculate_asset_share( interest, g.treasury_interest_share_1e6 );
     int64_t lender_interest_share     =   safecast::sub( interest, treasury_interest_share );
@@ -224,21 +317,18 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
     treasury.balance.amount           +=  treasury_interest_share;
     loan.borrower_balance.amount      -=  interest;
 
-    // if significant interest accrued, it's possible there is either no collateral left,
-    // or there is some collateral but not enough to cover the liquidation penalty
-    // liquidators should act in a timely fashion to ensure they always get the max reward
-    if( loan.borrower_balance.amount > 0 ){
-
-      int64_t max_penalty               = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
-      int64_t actual_penalty            = std::min( max_penalty, loan.borrower_balance.amount );
-      int64_t liquidator_penalty_share  = calculate_asset_share( actual_penalty, g.liquidator_share_1e6 );
-      int64_t treasury_penalty_share    = safecast::sub( actual_penalty, liquidator_penalty_share );
-
-      loan.borrower_balance.amount  -= actual_penalty;
-      liquidator.balance.amount     += liquidator_penalty_share;
-      treasury.balance.amount       += treasury_penalty_share;
-    }
   }
+
+  if( loan.borrower_balance > ZERO_LSWAX && max_penalty > 0 ){
+
+    int64_t actual_penalty            = std::min( max_penalty, loan.borrower_balance.amount );
+    int64_t liquidator_penalty_share  = calculate_asset_share( actual_penalty, g.liquidator_share_1e6 );
+    int64_t treasury_penalty_share    = safecast::sub( actual_penalty, liquidator_penalty_share );
+
+    loan.borrower_balance.amount  -= actual_penalty;
+    liquidator.balance.amount     += liquidator_penalty_share;
+    treasury.balance.amount       += treasury_penalty_share;
+  }  
 
   borrower.balance            += loan.borrower_balance;
   borrower.loans_liquidated   ++;
@@ -388,6 +478,15 @@ void lending::transfer_nfts(const name& user, const vector<uint64_t>& asset_ids,
     std::tuple{ _self, user, asset_ids, memo }
   ).send();
 }
+
+/**
+ * calls an inline action that transfers fungible tokens to `user`
+ * 
+ * @param user - the wallet address to sent the `amount_to_send` to
+ * @param amount_to_send - `asset` to send to the `user`
+ * @param contract - `name` of the token contract that the `transfer` action exists on
+ * @param memo - string containing the transfer memo
+ */
 
 void lending::transfer_tokens(const name& user, const asset& amount_to_send, const name& contract, const std::string& memo){
   action(active_perm(), contract, "transfer"_n, std::tuple{ get_self(), user, amount_to_send, memo}).send();
