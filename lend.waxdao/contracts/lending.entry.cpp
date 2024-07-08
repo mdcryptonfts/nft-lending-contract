@@ -126,6 +126,7 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
     listings    loan    = get_listing( listing_id );
 
     check( loan.status == status_to_uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+    check( loan.borrower != liquidator && loan.creator != liquidator, "you can not liquidate your own loan" );
 
     balances liquidator_balance = get_balance( liquidator );
     balances borrower_balance   = get_balance( loan.borrower );

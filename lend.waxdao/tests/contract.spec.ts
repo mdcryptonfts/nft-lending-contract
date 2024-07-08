@@ -219,7 +219,29 @@ describe('\n\nliquidate action', () => {
         await expectToThrow( action, `eosio_assert: the health factor on this loan is still ok` );
     });    
 
-    it('error: success at 685 days', async () => {
+    it('error: cant liquidate if you are the borrower', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await incrementTime(86400*685)
+        const action = contracts.lending.actions.liquidate(['waxdao', 0]).send('waxdao@active');
+        await expectToThrow( action, `eosio_assert: you can not liquidate your own loan` );
+    });  
+
+    it('error: cant liquidate if you are the creator', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await stake('waxdao', wax(100), true);
+        await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');
+        await incrementTime(86400*685)
+        const action = contracts.lending.actions.liquidate(['mike', 0]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: you can not liquidate your own loan` );
+    });        
+
+    it('success at 685 days', async () => {
         await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
         await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
         await stake('waxdao', wax(100), true);
@@ -230,7 +252,7 @@ describe('\n\nliquidate action', () => {
         await contracts.lending.actions.liquidate(['eosio', 0]).send('eosio@active');
     });     
 
-    it('error: success after LTV > 100%', async () => {
+    it('success after LTV > 100%', async () => {
         await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
         await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
         await stake('waxdao', wax(100), true);
