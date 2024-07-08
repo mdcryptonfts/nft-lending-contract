@@ -70,6 +70,13 @@ CONTRACT lending : public contract {
         ACTION eraseloan(const uint64_t& listing_id);
         ACTION init();
         ACTION liquidate(const name& liquidator, const uint64_t& listing_id);
+
+        ACTION makeoffer(   const name&             borrower,
+                            const uint64_t&         listing_id, 
+                            const uint64_t&         interest_rate_1e6,
+                            const asset&            price
+                            );
+
         ACTION newlisting(  const name&             creator, 
                             const uint64_t&         interest_rate_1e6,
                             const asset&            listing_price,
@@ -77,6 +84,7 @@ CONTRACT lending : public contract {
                             const bool&             is_whitelisted,
                             const vector<name>&     whitelisted_wallets
                             );
+
         ACTION registeruser(const name& user);
         ACTION withdraw(const name& user);
 
@@ -95,9 +103,8 @@ CONTRACT lending : public contract {
         global_singleton global_s;
 
         // Tables
-        balances_table balances_t = balances_table( _self, _self.value );
-        listings_table listings_t = listings_table( _self, _self.value );
-
+        balances_table  balances_t  = balances_table( _self, _self.value );
+        listings_table  listings_t  = listings_table( _self, _self.value );
 
         // Functions
         inline eosio::permission_level active_perm();
@@ -108,6 +115,7 @@ CONTRACT lending : public contract {
         inline uint64_t days_to_seconds(const uint64_t& days);
         balances get_balance(const name& owner);
         listings get_listing(const uint64_t& listing_id);
+        offers get_offer(const uint64_t& listing_id, const name& borrower);
         bool has_duplicates(vector<uint64_t> asset_ids);
         uint64_t health_factor(const listings& loan, const global& g);
         asset interest_as_lswax(const listings& loan);
@@ -119,8 +127,6 @@ CONTRACT lending : public contract {
         std::vector<std::string> parse_memo(std::string memo);
         void set_balance(const balances& balance);
         void set_listing(const listings& listing);
-        inline uint8_t status_to_uint8_t(const STATUSES& status);
-        inline STATUSES to_status(const uint8_t& value);
         bool token_exists(const extended_symbol& token);
         void transfer_nfts(const name& user, const vector<uint64_t>& asset_ids, const std::string& memo);
         void transfer_tokens(const name& user, const asset& amount_to_send, const name& contract, const std::string& memo);

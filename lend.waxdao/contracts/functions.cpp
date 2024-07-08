@@ -96,6 +96,21 @@ listings lending::get_listing(const uint64_t& listing_id){
 }
 
 /**
+ * retrieves a row from the `offers` table
+ * 
+ * @param listing_id - the id of the listing that the offer is tied to
+ * @param borrower - the wallet address that made the offer
+ * 
+ * @return - dereferenced iterator with the `offer` data, so it can be modified later
+ */
+
+offers lending::get_offer(const uint64_t& listing_id, const name& borrower){
+  offers_table offers_t = offers_table( _self, listing_id );
+  auto itr = offers_t.require_find( borrower.value, "offer not found" );
+  return *itr;    
+}
+
+/**
  * calculates the LTV (health_factor) for a `loan`
  * 
  * Note: 1e6 scaling does result in a small cushion, so it's possible
@@ -169,7 +184,7 @@ void lending::internal_finalize_listing(listings& loan, balances& lender, balanc
   loan.borrower_balance       = ZERO_LSWAX;
   loan.borrower               = ""_n;
   loan.accrued_interest_1e18  = 0;
-  loan.status                 = status_to_uint8_t( DEPOSIT_MADE );
+  loan.status                 = uint8_t( DEPOSIT_MADE );
 
   set_balance( lender );
   set_balance( borrower );
@@ -222,7 +237,7 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
   loan.borrower_balance       = ZERO_LSWAX;
   loan.borrower               = ""_n;
   loan.accrued_interest_1e18  = 0;
-  loan.status                 = status_to_uint8_t( LIQUIDATED );
+  loan.status                 = uint8_t( LIQUIDATED );
 
   set_balance( lender );
   set_balance( borrower );
@@ -323,16 +338,6 @@ void lending::set_listing(const listings& listing){
       _listing.interest_per_second_1e18   = listing.interest_per_second_1e18;
       _listing.accrued_interest_1e18      = listing.accrued_interest_1e18;
   });
-}
-
-// converts an `enum` STATUS to a uint8_t for updating/comparing table data
-inline uint8_t lending::status_to_uint8_t(const STATUSES& status){
-    return static_cast<uint8_t>(status);
-}
-
-// converts a uint8_t `status` to an `enum`
-inline STATUSES lending::to_status(const uint8_t& value){
-    return static_cast<STATUSES>(value);
 }
 
 bool lending::token_exists(const extended_symbol& token) {

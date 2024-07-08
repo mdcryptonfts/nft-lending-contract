@@ -18,6 +18,7 @@ static const eosio::asset ZERO_LSWAX    = eosio::asset(0, LSWAX_SYMBOL);
 static const eosio::asset ZERO_WAX      = eosio::asset(0, WAX_SYMBOL);
 
 // Enums
+static const enum OFFER_STATUSES { OFFER_CREATED, OFFER_FUNDED, OFFER_ACCEPTED, OFFER_REJECTED, OFFER_CANCELLED };
 static const enum STATUSES { AWAITING_DEPOSIT, DEPOSIT_MADE, BORROWED, LIQUIDATED };
 
 // Other

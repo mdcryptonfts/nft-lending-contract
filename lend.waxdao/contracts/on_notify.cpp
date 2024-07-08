@@ -18,7 +18,7 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
         listings listing = get_listing( listing_id );
 
-        check( listing.status == status_to_uint8_t( AWAITING_DEPOSIT ), "listing has already moved past the deposit stage" );
+        check( listing.status == uint8_t( AWAITING_DEPOSIT ), "listing has already moved past the deposit stage" );
         check( listing.assets_to_assert.size() == ids.size(), "amount of NFTs sent does not match listing size" );
         
         atomicassets::assets_t assets = atomicassets::get_assets( _self );
@@ -33,7 +33,7 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
 
         listing.assets_to_assert    = {};
         listing.asset_ids           = ids;
-        listing.status              = status_to_uint8_t( DEPOSIT_MADE );
+        listing.status              = uint8_t( DEPOSIT_MADE );
         set_listing( listing );
 
         log_listings( {listing} );
@@ -47,7 +47,7 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
         listings loan = get_listing( listing_id );
 
-        check( loan.status == status_to_uint8_t( BORROWED ), "assets can not be returned at this stage of a loan" );
+        check( loan.status == uint8_t( BORROWED ), "assets can not be returned at this stage of a loan" );
         check( loan.borrower == owner, "only the borrower can return borrowed NFTs" );   
         check( loan.asset_ids.size() == ids.size(), "amount of NFTs sent does not match listing size" );
 
@@ -69,7 +69,9 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         internal_finalize_listing( loan, lender, borrower, g );
 
         return;
-    }      
+    }   
+
+    check(false, "unexpected memo");   
 
 }
 
@@ -97,7 +99,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
         listings listing = get_listing( listing_id );
 
-        check( listing.status == status_to_uint8_t( DEPOSIT_MADE ), "listing is not borrowable at this stage" );
+        check( listing.status == uint8_t( DEPOSIT_MADE ), "listing is not borrowable at this stage" );
         check( listing.creator != from, "you can not borrow your own listing" );
 
         if( listing.is_whitelisted ){
@@ -108,7 +110,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
 
         listing.borrower            =   from;
         listing.borrower_balance    +=  quantity;
-        listing.status              =   status_to_uint8_t( BORROWED );
+        listing.status              =   uint8_t( BORROWED );
 
         check( health_factor( listing, g ) <= g.max_ltv_1e6, "the LTV on this loan would be above the max health factor" );
 
@@ -128,7 +130,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
         listings listing = get_listing( listing_id );
 
-        check( listing.status == status_to_uint8_t( BORROWED ), "collateral can not be added at this stage of a loan" );
+        check( listing.status == uint8_t( BORROWED ), "collateral can not be added at this stage of a loan" );
         check( listing.borrower == from, "only the borrower can add collateral" );      
 
         listing.borrower_balance    +=  quantity;

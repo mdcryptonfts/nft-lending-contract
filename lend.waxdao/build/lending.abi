@@ -227,6 +227,28 @@
             ]
         },
         {
+            "name": "makeoffer",
+            "base": "",
+            "fields": [
+                {
+                    "name": "borrower",
+                    "type": "name"
+                },
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "interest_rate_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "price",
+                    "type": "asset"
+                }
+            ]
+        },
+        {
             "name": "newlisting",
             "base": "",
             "fields": [
@@ -253,6 +275,32 @@
                 {
                     "name": "whitelisted_wallets",
                     "type": "name[]"
+                }
+            ]
+        },
+        {
+            "name": "offers",
+            "base": "",
+            "fields": [
+                {
+                    "name": "borrower",
+                    "type": "name"
+                },
+                {
+                    "name": "borrower_balance",
+                    "type": "asset"
+                },
+                {
+                    "name": "price",
+                    "type": "asset"
+                },
+                {
+                    "name": "interest_rate_1e6",
+                    "type": "uint64"
+                },
+                {
+                    "name": "status",
+                    "type": "uint8"
                 }
             ]
         },
@@ -314,6 +362,11 @@
             "ricardian_contract": ""
         },
         {
+            "name": "makeoffer",
+            "type": "makeoffer",
+            "ricardian_contract": ""
+        },
+        {
             "name": "newlisting",
             "type": "newlisting",
             "ricardian_contract": ""
@@ -347,6 +400,13 @@
         {
             "name": "listings",
             "type": "listings",
+            "index_type": "i64",
+            "key_names": [],
+            "key_types": []
+        },
+        {
+            "name": "offers",
+            "type": "offers",
             "index_type": "i64",
             "key_names": [],
             "key_types": []

@@ -43,7 +43,7 @@ ACTION lending::claimfees(const name& lender, const vector<uint64_t>& listing_id
         listings loan = get_listing( l );
 
         check( loan.creator == lender, "only the loan creator can claim fees" );
-        check( loan.status == status_to_uint8_t(BORROWED), "loan must be in the BORROWED phase to claim fees" );
+        check( loan.status == uint8_t(BORROWED), "loan must be in the BORROWED phase to claim fees" );
 
         update_loan( loan );
 
@@ -76,7 +76,7 @@ ACTION lending::eraseloan(const uint64_t& listing_id){
     listings loan = get_listing( listing_id );
     require_auth( loan.creator );
 
-    check( loan.status == status_to_uint8_t( AWAITING_DEPOSIT ) || loan.status == status_to_uint8_t( DEPOSIT_MADE ),
+    check( loan.status == uint8_t( AWAITING_DEPOSIT ) || loan.status == uint8_t( DEPOSIT_MADE ),
             "loan can not be cancelled at this stage" );
 
     // sanity check
@@ -125,7 +125,7 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
     global      g       = global_s.get();
     listings    loan    = get_listing( listing_id );
 
-    check( loan.status == status_to_uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
+    check( loan.status == uint8_t( BORROWED ), "loan is not in a stage where it can be liquidated" );
     check( loan.borrower != liquidator && loan.creator != liquidator, "you can not liquidate your own loan" );
 
     balances liquidator_balance = get_balance( liquidator );
@@ -137,6 +137,51 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
     check( health_factor( loan, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
 
     internal_liquidate_listing( loan, lender_balance, borrower_balance, liquidator_balance, g );
+}
+
+ACTION lending::makeoffer(  const name&             borrower,
+                            const uint64_t&         listing_id, 
+                            const uint64_t&         interest_rate_1e6,
+                            const asset&            price
+                            )
+{
+    require_auth( borrower );
+
+    global      g       = global_s.get();
+    listings    loan    = get_listing( listing_id );
+
+    check( loan.status == uint8_t( DEPOSIT_MADE ), "offer can not be made when the loan is in this stage" );
+
+    if( interest_rate_1e6 < g.minimum_interest_1e6 ){
+        check( false, 
+            ( "minimum interest rate is " + std::to_string( g.minimum_interest_1e6 ) ).c_str() );
+    }
+
+    if( interest_rate_1e6 > g.maximum_interest_1e6 ){
+        check( false, 
+            ( "maximum interest rate is " + std::to_string( g.maximum_interest_1e6 ) ).c_str() );
+    }
+
+    if( price < g.minimum_listing_price ){
+        check( false, 
+            ( "minimum listing price is " + g.minimum_listing_price.to_string() ).c_str() );
+    }
+
+    if( price > g.maximum_listing_price ){
+        check( false, 
+            ( "maximum listing price is " + g.maximum_listing_price.to_string() ).c_str() );
+    }
+
+    offers_table offers_t = offers_table( _self, listing_id );
+    check( offers_t.find( borrower.value ) == offers_t.end(), "you have to cancel your previous offer first" );
+
+    offers_t.emplace(borrower, [&](auto &_offer){
+      _offer.borrower           = borrower;
+      _offer.borrower_balance   = ZERO_LSWAX;
+      _offer.price              = price;
+      _offer.interest_rate_1e6  = interest_rate_1e6;
+      _offer.status             = uint8_t( OFFER_CREATED );
+    });
 }
 
 /**
@@ -221,7 +266,7 @@ ACTION lending::newlisting( const name&             creator,
         _listing.creator                    = creator;
         _listing.interest_rate_1e6          = interest_rate_1e6;
         _listing.listing_price              = listing_price;
-        _listing.status                     = status_to_uint8_t( AWAITING_DEPOSIT );
+        _listing.status                     = uint8_t( AWAITING_DEPOSIT );
         _listing.assets_to_assert           = assets_to_assert;
         _listing.is_whitelisted             = is_whitelisted;
         _listing.whitelisted_wallets        = whitelisted_wallets;

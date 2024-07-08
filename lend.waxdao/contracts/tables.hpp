@@ -45,3 +45,15 @@ struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] listings {
   uint64_t primary_key()const { return listing_id; }
 };
 using listings_table = eosio::multi_index<"listings"_n, listings>;
+
+// Scoped by listing_id
+struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] offers {
+  name                borrower;
+  asset               borrower_balance;
+  asset               price;
+  uint64_t            interest_rate_1e6;
+  uint8_t             status;
+
+  uint64_t primary_key()const { return borrower.value; }
+};
+using offers_table = eosio::multi_index<"offers"_n, offers>;
