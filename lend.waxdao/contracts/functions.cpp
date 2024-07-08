@@ -124,14 +124,14 @@ offers lending::get_offer(const uint64_t& listing_id, const name& borrower){
  * @return uint64_t - health_factor scaled by 1e6
  */
 
-uint64_t lending::health_factor(const listings& loan, const global& g){
+uint64_t lending::health_factor(const asset& price, const asset& collateral, const uint128_t& accrued_interest, const global& g){
 
   fusion::global fs = fusion_state_s.get();
 
-  const int64_t user_wax_value = calculate_wax_output( loan.borrower_balance.amount, fs );
+  const int64_t user_wax_value = calculate_wax_output( collateral.amount, fs );
 
-  const uint128_t   interest        = safecast::div( loan.accrued_interest_1e18, SCALE_FACTOR_1E18 );
-  const int64_t     total_borrowed  = safecast::add( loan.listing_price.amount, safecast::safe_cast<int64_t>(interest) );
+  const uint128_t   interest        = safecast::div( accrued_interest, SCALE_FACTOR_1E18 );
+  const int64_t     total_borrowed  = safecast::add( price.amount, safecast::safe_cast<int64_t>(interest) );
   const uint128_t   health_128      = mulDiv128( uint128_t(total_borrowed), SCALE_FACTOR_1E8, uint128_t(user_wax_value) );
 
   return safecast::safe_cast<uint64_t>(health_128);
@@ -337,6 +337,23 @@ void lending::set_listing(const listings& listing){
       _listing.borrower_balance           = listing.borrower_balance;
       _listing.interest_per_second_1e18   = listing.interest_per_second_1e18;
       _listing.accrued_interest_1e18      = listing.accrued_interest_1e18;
+  });
+}
+
+/**
+ * modifies a row in the `offers` table
+ * 
+ * @param offer - `offers` struct containing the `offer` data
+ * @param listing_id - uint64_t of the listing the offer applies to
+ */
+
+void lending::set_offer(const offers& offer, const uint64_t& listing_id){
+  offers_table offers_t = offers_table( _self, listing_id );
+  auto itr = offers_t.require_find( offer.borrower.value, "offer not found" );
+  
+  offers_t.modify(itr, same_payer, [&](auto &_offer){
+    _offer.borrower_balance   = offer.borrower_balance;
+    _offer.status             = offer.status;
   });
 }
 

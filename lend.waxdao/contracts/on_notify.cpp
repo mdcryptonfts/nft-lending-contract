@@ -97,27 +97,48 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         check( balances_t.find( from.value ) != balances_t.end(), "you must call the registeruser action first" );
 
         const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
-        listings listing = get_listing( listing_id );
+        listings loan = get_listing( listing_id );
 
-        check( listing.status == uint8_t( DEPOSIT_MADE ), "listing is not borrowable at this stage" );
-        check( listing.creator != from, "you can not borrow your own listing" );
+        check( loan.status == uint8_t( DEPOSIT_MADE ), "listing is not borrowable at this stage" );
+        check( loan.creator != from, "you can not borrow your own listing" );
 
-        if( listing.is_whitelisted ){
-            check(  std::find( listing.whitelisted_wallets.begin(), listing.whitelisted_wallets.end(), from ) 
-                    != listing.whitelisted_wallets.end(), "you are not whitelisted for this listing"
+        if( loan.is_whitelisted ){
+            check(  std::find( loan.whitelisted_wallets.begin(), loan.whitelisted_wallets.end(), from ) 
+                    != loan.whitelisted_wallets.end(), "you are not whitelisted for this listing"
                 );
         }   
 
-        listing.borrower            =   from;
-        listing.borrower_balance    +=  quantity;
-        listing.status              =   uint8_t( BORROWED );
+        loan.borrower            =   from;
+        loan.borrower_balance    +=  quantity;
+        loan.status              =   uint8_t( BORROWED );
 
-        check( health_factor( listing, g ) <= g.max_ltv_1e6, "the LTV on this loan would be above the max health factor" );
+        check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) <= g.max_ltv_1e6, "the LTV on this loan would be above the max health factor" );
 
-        set_listing( listing );
-        log_listings( {listing} );
+        set_listing( loan );
+        log_listings( {loan} );
 
-        transfer_nfts( from, listing.asset_ids, std::string("borrowed NFTs from WaxDAO") );
+        transfer_nfts( from, loan.asset_ids, std::string("borrowed NFTs from WaxDAO") );
+
+        return;
+    }    
+
+    // fund_offer memo is used to add initial collateral to an offer
+    if( memo_parts[1] == "fund_offer" ){
+        check( tkcontract == LSWAX_CONTRACT, "token does not match the expected contract" );
+        check( memo_parts.size() >= 3, "memo for fund_offer operation is incomplete" );
+
+        const uint64_t listing_id = std::strtoull( memo_parts[2].c_str(), NULL, 0 );
+        offers offer = get_offer( listing_id, from );
+
+        check( offer.status == uint8_t( OFFER_CREATED ), "offer can not be funded at this stage" );
+
+        offer.borrower_balance      +=  quantity;
+        offer.status                =   uint8_t( OFFER_FUNDED );
+
+        check( health_factor( offer.price, offer.borrower_balance, 0, g ) <= g.max_ltv_1e6, "unacceptable health factor, add more collateral" );
+        
+        set_offer( offer, listing_id );
+        log_offer( offer );
 
         return;
     }    

@@ -19,7 +19,7 @@ struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] global {
     uint32_t                max_whitelist_size;
     uint64_t                treasury_interest_share_1e6;
     uint64_t                total_listings_created;
-    uint64_t                partner_share_1e6;
+    uint64_t                total_offers_created;
 
     EOSLIB_SERIALIZE(global, (admin_wallets)
                              (treasury_wallet)
@@ -35,7 +35,7 @@ struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] global {
                              (max_whitelist_size)
                              (treasury_interest_share_1e6)
                              (total_listings_created)
-                             (partner_share_1e6)
+                             (total_offers_created)
                     )
 };
 using global_singleton = eosio::singleton<"global"_n, global>;

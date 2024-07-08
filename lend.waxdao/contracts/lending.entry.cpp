@@ -108,6 +108,8 @@ ACTION lending::init(){
     g.liquidation_threshold_1e6   = 95 * SCALE_FACTOR_1E6;    // 95%
     g.max_whitelist_size          = 500;
     g.treasury_interest_share_1e6 = 5 * SCALE_FACTOR_1E6;     // 5%
+    g.total_listings_created      = 0;
+    g.total_offers_created        = 0;
     global_s.set(g, _self);
 
     balances_t.emplace(_self, [&](auto &_bal){
@@ -134,7 +136,7 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
 
     update_loan( loan );
 
-    check( health_factor( loan, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
+    check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
 
     internal_liquidate_listing( loan, lender_balance, borrower_balance, liquidator_balance, g );
 }
@@ -182,6 +184,9 @@ ACTION lending::makeoffer(  const name&             borrower,
       _offer.interest_rate_1e6  = interest_rate_1e6;
       _offer.status             = uint8_t( OFFER_CREATED );
     });
+
+    g.total_offers_created ++;
+    global_s.set(g, _self);
 }
 
 /**

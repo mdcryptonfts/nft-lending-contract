@@ -91,6 +91,7 @@ CONTRACT lending : public contract {
         // Log Actions
         ACTION logbalances(const vector<balances>& bals);
         ACTION loglistings(const vector<listings>& loans);
+        ACTION logoffer(const offers& offer);
 
         // Notifications
         [[eosio::on_notify("atomicassets::transfer")]] void receive_nft_transfer(name owner, name receiver, vector<uint64_t>& ids, std::string memo);
@@ -117,7 +118,7 @@ CONTRACT lending : public contract {
         listings get_listing(const uint64_t& listing_id);
         offers get_offer(const uint64_t& listing_id, const name& borrower);
         bool has_duplicates(vector<uint64_t> asset_ids);
-        uint64_t health_factor(const listings& loan, const global& g);
+        uint64_t health_factor(const asset& price, const asset& collateral, const uint128_t& accrued_interest, const global& g);
         asset interest_as_lswax(const listings& loan);
         void internal_finalize_listing(listings& loan, balances& lender, balances& borrower, global& g);
         void internal_liquidate_listing(listings& loan, balances& lender, balances& borrower, balances& liquidator, global& g);
@@ -127,6 +128,7 @@ CONTRACT lending : public contract {
         std::vector<std::string> parse_memo(std::string memo);
         void set_balance(const balances& balance);
         void set_listing(const listings& listing);
+        void set_offer(const offers& offer, const uint64_t& listing_id);
         bool token_exists(const extended_symbol& token);
         void transfer_nfts(const name& user, const vector<uint64_t>& asset_ids, const std::string& memo);
         void transfer_tokens(const name& user, const asset& amount_to_send, const name& contract, const std::string& memo);
@@ -136,6 +138,7 @@ CONTRACT lending : public contract {
         // Log Functions
         void log_balances(const vector<balances>& bals);
         void log_listings(const vector<listings>& loans);
+        void log_offer(const offers& offer);
     
         // Safemath
         using uint256_t = math::wide_integer::uint256_t;
