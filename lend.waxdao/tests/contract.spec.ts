@@ -1,7 +1,8 @@
 const { nameToBigInt, TimePoint, expectToThrow } = require("@eosnetwork/vert");
 const { Asset, Int64, Name, UInt64, UInt128, TimePointSec } = require('@wharfkit/antelope');
 const { assert } = require("chai");
-const { almost_equal, ERR_LISTING_DOESNT_EXIST, ERR_NO_BALANCE, ERR_OFFER_DOESNT_EXIST, STATUSES, lswax, swax, wax } = require("./helpers.ts");
+const { almost_equal, ERR_LISTING_DOESNT_EXIST, ERR_NO_BALANCE, ERR_OFFER_DOESNT_EXIST, OFFER_STATUSES, 
+        STATUSES, lswax, swax, wax } = require("./helpers.ts");
 
 const { blockchain, contracts, getAllBalances, getAssets, getBalance, getFusionState, getLendingState, getLoans, 
         getOffers, init, initial_state, incrementTime, stake } = require("./setup.spec.ts")
@@ -710,5 +711,53 @@ describe('canceloffer action', () => {
         const offers_after = await getOffers(0);
         assert( offers_after?.length == 0, "offer should be erased" );
     });
+
+});
+
+describe('rejectoffer action', () => {
+
+    it('error: listing doesnt exist', async () => {
+        const action = contracts.lending.actions.rejectoffer([0, 'waxdao']).send('mike@active');
+        await expectToThrow( action, ERR_LISTING_DOESNT_EXIST );
+    });  
+
+    it('error: offer doesnt exist', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        const action = contracts.lending.actions.rejectoffer([0, 'waxdao']).send('mike@active');
+        await expectToThrow( action, ERR_OFFER_DOESNT_EXIST );
+    }); 
+
+    it('error: missing auth of loan creator', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const offers_before = await getOffers(0);
+        assert( offers_before?.length == 1, "there should be 1 offer" );
+        await stake('waxdao', wax(200), true);
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|fund_offer|0|']).send('waxdao@active');
+        const action = contracts.lending.actions.rejectoffer([0, 'waxdao']).send('waxdao@active');
+        await expectToThrow( action, `missing required authority mike` );
+    }); 
+
+    it('error: offer needs to be funded to reject it', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const action = contracts.lending.actions.rejectoffer([0, 'waxdao']).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer needs to be in the FUNDED stage to reject it` );
+    });   
+
+    it('success', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const offers_before = await getOffers(0);
+        assert( offers_before?.length == 1, "there should be 1 offer" );
+        await stake('waxdao', wax(200), true);
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|fund_offer|0|']).send('waxdao@active');
+        await contracts.lending.actions.rejectoffer([0, 'waxdao']).send('mike@active');
+        const offers_after = await getOffers(0);
+        assert( offers_after[0]?.status == OFFER_STATUSES.OFFER_REJECTED, "offer should be rejected" );        
+    });     
 
 });

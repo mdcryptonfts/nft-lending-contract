@@ -13,6 +13,8 @@ const ERR_NO_BALANCE = "eosio_assert: balance not found";
 const ERR_OFFER_DOESNT_EXIST = "eosio_assert: offer not found";
 
 // Enums
+const OFFER_STATUSES = Object.freeze({ OFFER_CREATED: 0, OFFER_FUNDED: 1, OFFER_ACCEPTED: 2, 
+                                        OFFER_REJECTED: 3, OFFER_CANCELLED: 4 });
 const STATUSES = Object.freeze({ AWAITING_DEPOSIT: 0, DEPOSIT_MADE: 1, BORROWED: 2, LIQUIDATED: 3 });
 
 const lswax = (amount) => {
@@ -33,6 +35,7 @@ module.exports = {
     ERR_LISTING_DOESNT_EXIST,
     ERR_NO_BALANCE,
     ERR_OFFER_DOESNT_EXIST,
+    OFFER_STATUSES,
     STATUSES,
     lswax,
     swax,
