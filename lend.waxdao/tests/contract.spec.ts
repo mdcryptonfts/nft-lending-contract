@@ -400,7 +400,7 @@ describe('add_collateral memo', () => {
         await incrementTime(86400*7);
         await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|add_collateral|0|']).send('waxdao@active');
         const loans = await getLoans();
-        assert( loans[0]?.borrower_balance == lswax(200), "borrower should have 200 LSWAX" );
+        assert( loans[0]?.collateral == lswax(200), "borrower should have 200 LSWAX" );
     });    
 
 });

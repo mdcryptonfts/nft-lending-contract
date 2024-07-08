@@ -108,11 +108,11 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
                 );
         }   
 
-        loan.borrower            =   from;
-        loan.borrower_balance    +=  quantity;
-        loan.status              =   uint8_t( BORROWED );
+        loan.borrower       =   from;
+        loan.collateral     +=  quantity;
+        loan.status         =   uint8_t( BORROWED );
 
-        check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) <= g.max_ltv_1e6, "the LTV on this loan would be above the max health factor" );
+        check( health_factor( loan.listing_price, loan.collateral, loan.accrued_interest_1e18, g ) <= g.max_ltv_1e6, "the LTV on this loan would be above the max health factor" );
 
         set_listing( loan );
         log_listings( {loan} );
@@ -132,10 +132,10 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         offers offer = get_offer( listing_id, from );
         check( offer.status == uint8_t( OFFER_CREATED ), "offer can not be funded at this stage" );
 
-        offer.borrower_balance      +=  quantity;
-        offer.status                =   uint8_t( OFFER_FUNDED );
+        offer.collateral        +=  quantity;
+        offer.status            =   uint8_t( OFFER_FUNDED );
 
-        check( health_factor( offer.price, offer.borrower_balance, 0, g ) <= g.max_ltv_1e6, "unacceptable health factor, add more collateral" );
+        check( health_factor( offer.price, offer.collateral, 0, g ) <= g.max_ltv_1e6, "unacceptable health factor, add more collateral" );
         
         set_offer( offer, listing_id );
         log_offer( offer );
@@ -154,7 +154,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         check( listing.status == uint8_t( BORROWED ), "collateral can not be added at this stage of a loan" );
         check( listing.borrower == from, "only the borrower can add collateral" );      
 
-        listing.borrower_balance    +=  quantity;
+        listing.collateral  +=  quantity;
 
         update_loan( listing );
         set_listing( listing );

@@ -210,19 +210,19 @@ void lending::internal_finalize_listing(listings& loan, balances& lender, balanc
 
   if( lswax_owed > ZERO_LSWAX ){
 
-    int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.borrower_balance.amount );
+    int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.collateral.amount );
     int64_t treasury_share    = calculate_asset_share( amount_to_debit, g.treasury_interest_share_1e6 );
     int64_t lender_share      = safecast::sub( amount_to_debit, treasury_share );
 
-    lender.balance.amount         += lender_share;
-    loan.borrower_balance.amount  -= amount_to_debit;
+    lender.balance.amount     += lender_share;
+    loan.collateral.amount    -= amount_to_debit;
     add_to_treasury( treasury_share, g );
   }
 
-  borrower.balance        += loan.borrower_balance;
+  borrower.balance        += loan.collateral;
   borrower.loans_repaid   ++;
 
-  loan.borrower_balance       = ZERO_LSWAX;
+  loan.collateral             = ZERO_LSWAX;
   loan.borrower               = ""_n;
   loan.accrued_interest_1e18  = 0;
   loan.status                 = uint8_t( DEPOSIT_MADE );
@@ -256,7 +256,7 @@ void lending::internal_foreclose_listing(listings& loan, balances& lender, balan
 
   int64_t initial_loan_value    =   calculate_lswax_output( loan.listing_price.amount, fs );
   lender.balance.amount         +=  initial_loan_value;
-  loan.borrower_balance.amount  -=  initial_loan_value;
+  loan.collateral.amount        -=  initial_loan_value;
 
   asset   lswax_owed  = interest_as_lswax( loan );
   int64_t penalty     = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
@@ -264,19 +264,19 @@ void lending::internal_foreclose_listing(listings& loan, balances& lender, balan
   if( lswax_owed > ZERO_LSWAX || penalty > 0 ){
 
     int64_t max_interest              =   safecast::add( lswax_owed.amount, penalty );
-    int64_t actual_interest           =   std::min( max_interest, loan.borrower_balance.amount );
+    int64_t actual_interest           =   std::min( max_interest, loan.collateral.amount );
     int64_t treasury_interest_share   =   calculate_asset_share( actual_interest, g.treasury_interest_share_1e6 );
     int64_t lender_interest_share     =   safecast::sub( actual_interest, treasury_interest_share );
     lender.balance.amount             +=  lender_interest_share;
     treasury.balance.amount           +=  treasury_interest_share;
-    loan.borrower_balance.amount      -=  actual_interest;
+    loan.collateral.amount            -=  actual_interest;
 
   }
 
-  borrower.balance            += loan.borrower_balance;
+  borrower.balance            += loan.collateral;
   borrower.loans_liquidated   ++;
 
-  loan.borrower_balance       = ZERO_LSWAX;
+  loan.collateral             = ZERO_LSWAX;
   loan.borrower               = ""_n;
   loan.accrued_interest_1e18  = 0;
   loan.status                 = uint8_t( LIQUIDATED );
@@ -316,37 +316,37 @@ void lending::internal_liquidate_listing(listings& loan, balances& lender, balan
 
   int64_t initial_loan_value    =   calculate_lswax_output( loan.listing_price.amount, fs );
   lender.balance.amount         +=  initial_loan_value;
-  loan.borrower_balance.amount  -=  initial_loan_value;
+  loan.collateral.amount        -=  initial_loan_value;
 
   asset   lswax_owed    = interest_as_lswax( loan );
   int64_t max_penalty   = calculate_asset_share( initial_loan_value, g.liquidation_fee_1e6 );
 
-  if( loan.borrower_balance > ZERO_LSWAX && lswax_owed > ZERO_LSWAX ){
+  if( loan.collateral > ZERO_LSWAX && lswax_owed > ZERO_LSWAX ){
 
-    int64_t interest                  =   std::min( lswax_owed.amount, loan.borrower_balance.amount );
+    int64_t interest                  =   std::min( lswax_owed.amount, loan.collateral.amount );
     int64_t treasury_interest_share   =   calculate_asset_share( interest, g.treasury_interest_share_1e6 );
     int64_t lender_interest_share     =   safecast::sub( interest, treasury_interest_share );
     lender.balance.amount             +=  lender_interest_share;
     treasury.balance.amount           +=  treasury_interest_share;
-    loan.borrower_balance.amount      -=  interest;
+    loan.collateral.amount            -=  interest;
 
   }
 
-  if( loan.borrower_balance > ZERO_LSWAX && max_penalty > 0 ){
+  if( loan.collateral > ZERO_LSWAX && max_penalty > 0 ){
 
-    int64_t actual_penalty            = std::min( max_penalty, loan.borrower_balance.amount );
+    int64_t actual_penalty            = std::min( max_penalty, loan.collateral.amount );
     int64_t liquidator_penalty_share  = calculate_asset_share( actual_penalty, g.liquidator_share_1e6 );
     int64_t treasury_penalty_share    = safecast::sub( actual_penalty, liquidator_penalty_share );
 
-    loan.borrower_balance.amount  -= actual_penalty;
+    loan.collateral.amount        -= actual_penalty;
     liquidator.balance.amount     += liquidator_penalty_share;
     treasury.balance.amount       += treasury_penalty_share;
   }  
 
-  borrower.balance            += loan.borrower_balance;
+  borrower.balance            += loan.collateral;
   borrower.loans_liquidated   ++;
 
-  loan.borrower_balance       = ZERO_LSWAX;
+  loan.collateral             = ZERO_LSWAX;
   loan.borrower               = ""_n;
   loan.accrued_interest_1e18  = 0;
   loan.status                 = uint8_t( LIQUIDATED );
@@ -446,7 +446,7 @@ void lending::set_listing(const listings& listing){
       _listing.is_whitelisted             = listing.is_whitelisted;
       _listing.whitelisted_wallets        = listing.whitelisted_wallets;
       _listing.borrower                   = listing.borrower;
-      _listing.borrower_balance           = listing.borrower_balance;
+      _listing.collateral                 = listing.collateral;
       _listing.interest_per_second_1e18   = listing.interest_per_second_1e18;
       _listing.accrued_interest_1e18      = listing.accrued_interest_1e18;
   });
@@ -464,8 +464,8 @@ void lending::set_offer(const offers& offer, const uint64_t& listing_id){
   auto itr = offers_t.require_find( offer.borrower.value, "offer not found" );
   
   offers_t.modify(itr, same_payer, [&](auto &_offer){
-    _offer.borrower_balance   = offer.borrower_balance;
-    _offer.status             = offer.status;
+    _offer.collateral     = offer.collateral;
+    _offer.status         = offer.status;
   });
 }
 

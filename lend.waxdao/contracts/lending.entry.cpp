@@ -21,7 +21,7 @@ ACTION lending::acceptoffer(const uint64_t& listing_id, const name& borrower, co
 
     loan.status                     = uint8_t(BORROWED);
     loan.borrower                   = borrower;
-    loan.borrower_balance           = offer.borrower_balance;
+    loan.collateral                 = offer.collateral;
     loan.listing_price              = offer.price;
     loan.interest_rate_1e6          = interest_rate_1e6;
     loan.accrued_interest_1e18      = 0;
@@ -56,8 +56,8 @@ ACTION lending::canceloffer(const uint64_t& listing_id, const name& borrower){
         "offer can not be cancelled in this stage" );
 
     offer.status            = uint8_t(OFFER_CANCELLED);
-    asset collateral        = offer.borrower_balance;
-    offer.borrower_balance  = ZERO_LSWAX;
+    asset collateral        = offer.collateral;
+    offer.collateral        = ZERO_LSWAX;
 
     set_offer( offer, listing_id );
     log_offer( offer );
@@ -100,13 +100,13 @@ ACTION lending::claimfees(const name& lender, const vector<uint64_t>& listing_id
 
         if( lswax_owed > ZERO_LSWAX ){
 
-            int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.borrower_balance.amount );
+            int64_t amount_to_debit   = std::min( lswax_owed.amount, loan.collateral.amount );
             int64_t treasury_share    = calculate_asset_share( amount_to_debit, g.treasury_interest_share_1e6 );
             int64_t lender_share      = safecast::sub( amount_to_debit, treasury_share );
 
             treasury_balance.balance.amount     += treasury_share;
             lender_balance.balance.amount       += lender_share;
-            loan.borrower_balance.amount        -= amount_to_debit;
+            loan.collateral.amount              -= amount_to_debit;
             loan.accrued_interest_1e18          =  0;
         }
 
@@ -129,7 +129,7 @@ ACTION lending::eraseloan(const uint64_t& listing_id){
             "loan can not be cancelled at this stage" );
 
     // sanity check
-    check( loan.borrower_balance == ZERO_LSWAX, "borrowers balance should be 0" );
+    check( loan.collateral == ZERO_LSWAX, "borrowers balance should be 0" );
 
     if( loan.asset_ids.size() > 0 ){
         transfer_nfts( loan.creator, loan.asset_ids, std::string("cancelled loan") );
@@ -153,7 +153,7 @@ ACTION lending::foreclose(const uint64_t& listing_id){
 
     update_loan( loan );
 
-    check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
+    check( health_factor( loan.listing_price, loan.collateral, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
 
     internal_foreclose_listing( loan, lender_balance, borrower_balance, g );
 }
@@ -204,7 +204,7 @@ ACTION lending::liquidate(const name& liquidator, const uint64_t& listing_id){
 
     update_loan( loan );
 
-    check( health_factor( loan.listing_price, loan.borrower_balance, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
+    check( health_factor( loan.listing_price, loan.collateral, loan.accrued_interest_1e18, g ) >= g.liquidation_threshold_1e6, "the health factor on this loan is still ok" );
 
     internal_liquidate_listing( loan, lender_balance, borrower_balance, liquidator_balance, g );
 }
@@ -248,7 +248,7 @@ ACTION lending::makeoffer(  const name&             borrower,
 
     offers_t.emplace(borrower, [&](auto &_offer){
       _offer.borrower           = borrower;
-      _offer.borrower_balance   = ZERO_LSWAX;
+      _offer.collateral         = ZERO_LSWAX;
       _offer.price              = price;
       _offer.interest_rate_1e6  = interest_rate_1e6;
       _offer.status             = uint8_t( OFFER_CREATED );
@@ -334,7 +334,7 @@ ACTION lending::newlisting( const name&             creator,
         _listing.assets_to_assert           = assets_to_assert;
         _listing.is_whitelisted             = is_whitelisted;
         _listing.whitelisted_wallets        = whitelisted_wallets;
-        _listing.borrower_balance           = ZERO_LSWAX;
+        _listing.collateral                 = ZERO_LSWAX;
         _listing.interest_per_second_1e18   = calculate_interest_rate( listing_price, interest_rate_1e6 );
         _listing.accrued_interest_1e18      = 0;
         _listing.last_update_time           = now();

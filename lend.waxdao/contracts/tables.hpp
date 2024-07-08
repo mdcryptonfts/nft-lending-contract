@@ -38,7 +38,7 @@ struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] listings {
   vector<name>        whitelisted_wallets;
 
   name                borrower;
-  asset               borrower_balance;
+  asset               collateral;
   uint128_t           interest_per_second_1e18;
   uint128_t           accrued_interest_1e18;  
 
@@ -49,7 +49,7 @@ using listings_table = eosio::multi_index<"listings"_n, listings>;
 // Scoped by listing_id
 struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] offers {
   name                borrower;
-  asset               borrower_balance;
+  asset               collateral;
   asset               price;
   uint64_t            interest_rate_1e6;
   uint8_t             status;

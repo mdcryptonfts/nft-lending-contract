@@ -239,7 +239,7 @@
                     "type": "name"
                 },
                 {
-                    "name": "borrower_balance",
+                    "name": "collateral",
                     "type": "asset"
                 },
                 {
@@ -343,7 +343,7 @@
                     "type": "name"
                 },
                 {
-                    "name": "borrower_balance",
+                    "name": "collateral",
                     "type": "asset"
                 },
                 {
