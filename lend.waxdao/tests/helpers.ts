@@ -1,3 +1,12 @@
+const { assert } = require("chai");
+
+// Compares 2 values and makes sure they are within the specified threshold of each other
+function almost_equal(actual, expected, tolerance = 0.000003) {
+    const difference = Math.abs(actual - expected);
+    const relativeError = difference / Math.abs(expected);
+    assert.isTrue(relativeError <= tolerance, `Expected ${actual} to be within ${tolerance * 100}% of ${expected}`);
+}
+
 // Error Messages
 const ERR_LISTING_DOESNT_EXIST = "eosio_assert: listing ID not found";
 const ERR_NO_BALANCE = "eosio_assert: balance not found";
@@ -19,6 +28,7 @@ const wax = (amount) => {
 }
 
 module.exports = {
+    almost_equal,
     ERR_LISTING_DOESNT_EXIST,
     ERR_NO_BALANCE,
     STATUSES,

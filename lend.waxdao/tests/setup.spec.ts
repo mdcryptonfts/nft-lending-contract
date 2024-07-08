@@ -71,6 +71,17 @@ const getAssets = async (user, log = false) => {
     return assets 
 }
 
+const getBalance = async (user, log = false) => {
+    const bal = await contracts.lending.tables
+        .balances(scopes.lending)
+        .getTableRows(Name.from(user).value.value)[0]
+    if(log){
+        console.log(`${user}'s balance:`)
+        console.log(bal)  
+    }
+    return bal 
+}
+
 const getFusionState = async (log = false) => {
     const g = await contracts.fusion.tables
         .global(scopes.fusion)
@@ -162,6 +173,7 @@ module.exports = {
     contracts,
     getAllBalances,
     getAssets,
+    getBalance,
     getFusionState,
     getLendingState,
     getLoans,
