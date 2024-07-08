@@ -398,15 +398,15 @@ uint128_t lending::owed(const listings& loan){
   return safecast::mul( loan.interest_per_second_1e18, uint128_t(seconds_elapsed) );
 }
 
-std::vector<std::string> lending::parse_memo(std::string memo) {
-  std::string delim = "|";
-  std::vector<std::string> words{};
+vector<string> lending::parse_memo(string memo) {
+  string delim = "|";
+  vector<string> parts{};
   size_t pos = 0;
-  while ((pos = memo.find(delim)) != std::string::npos) {
-    words.push_back(memo.substr(0, pos));
+  while ((pos = memo.find(delim)) != string::npos) {
+    parts.push_back(memo.substr(0, pos));
     memo.erase(0, pos + delim.length());
   }
-  return words;
+  return parts;
 }
 
 /**
