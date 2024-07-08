@@ -111,14 +111,16 @@ offers lending::get_offer(const uint64_t& listing_id, const name& borrower){
 }
 
 /**
- * calculates the LTV (health_factor) for a `loan`
+ * calculates the LTV (health_factor) for a `loan` or `offer`
  * 
  * Note: 1e6 scaling does result in a small cushion, so it's possible
  * that a borrower's health factor could be 80.00000001 % for example,
  * and show as 80.000000%. This is considered acceptable as it doesn't pose
  * any risk, and gives users a very small extra window to add collateral.
  * 
- * @param loan - `listings` struct containing `loan` data
+ * @param price - `asset` price of the listing or offer
+ * @param collateral - the amount of collateral currently held in the `offer` or `loan`
+ * @param accrued_interest - the amount of interest currently owed on a `loan`, scaled by 1e18
  * @param g - `global` singleton
  * 
  * @return uint64_t - health_factor scaled by 1e6
