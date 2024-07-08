@@ -186,6 +186,9 @@ ACTION lending::init(){
         _bal.loans_repaid       = 0;
         _bal.loans_liquidated   = 0;
     });
+
+    balances treasury = get_balance( TREASURY_WALLET );
+    log_balances( {treasury} );
 }
 
 
@@ -256,6 +259,9 @@ ACTION lending::makeoffer(  const name&             borrower,
 
     g.total_offers_created ++;
     global_s.set(g, _self);
+
+    offers offer = get_offer( listing_id, borrower );
+    log_offer( offer );
 }
 
 /**
@@ -325,8 +331,10 @@ ACTION lending::newlisting( const name&             creator,
         });
     }
 
+    const uint64_t loan_id = g.total_listings_created;
+
     listings_t.emplace(creator, [&](auto &_listing){
-        _listing.listing_id                 = g.total_listings_created;
+        _listing.listing_id                 = loan_id;
         _listing.creator                    = creator;
         _listing.interest_rate_1e6          = interest_rate_1e6;
         _listing.listing_price              = listing_price;
@@ -342,6 +350,9 @@ ACTION lending::newlisting( const name&             creator,
 
     g.total_listings_created ++;
     global_s.set(g, _self);
+
+    listings loan = get_listing( loan_id );
+    log_listings( {loan} );
 
 }
 

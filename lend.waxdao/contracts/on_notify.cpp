@@ -34,8 +34,8 @@ void lending::receive_nft_transfer(name owner, name receiver, vector<uint64_t>& 
         listing.assets_to_assert    = {};
         listing.asset_ids           = ids;
         listing.status              = uint8_t( DEPOSIT_MADE );
-        set_listing( listing );
 
+        set_listing( listing );
         log_listings( {listing} );
 
         return;
@@ -136,7 +136,7 @@ void lending::receive_token_transfer(name from, name to, eosio::asset quantity, 
         offer.status            =   uint8_t( OFFER_FUNDED );
 
         check( health_factor( offer.price, offer.collateral, 0, g ) <= g.max_ltv_1e6, "unacceptable health factor, add more collateral" );
-        
+
         set_offer( offer, listing_id );
         log_offer( offer );
 
