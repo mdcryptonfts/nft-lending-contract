@@ -1,7 +1,7 @@
 const { nameToBigInt, TimePoint, expectToThrow } = require("@eosnetwork/vert");
 const { Asset, Int64, Name, UInt64, UInt128, TimePointSec } = require('@wharfkit/antelope');
 const { assert } = require("chai");
-const { almost_equal, ERR_LISTING_DOESNT_EXIST, ERR_NO_BALANCE, STATUSES, lswax, swax, wax } = require("./helpers.ts");
+const { almost_equal, ERR_LISTING_DOESNT_EXIST, ERR_NO_BALANCE, ERR_OFFER_DOESNT_EXIST, STATUSES, lswax, swax, wax } = require("./helpers.ts");
 
 const { blockchain, contracts, getAllBalances, getAssets, getBalance, getFusionState, getLendingState, getLoans, 
         getOffers, init, initial_state, incrementTime, stake } = require("./setup.spec.ts")
@@ -582,4 +582,91 @@ describe('makeoffer action', () => {
         assert( offers?.length == 1, "there should be 1 offer" );
         assert( offers[0]?.borrower == "waxdao" && offers[0]?.price == wax(10), "offer details dont match the expected values" );
     }); 
+});
+
+describe('acceptoffer action', () => {
+
+    it('error: listing doesnt exist', async () => {
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(10), 20000000]).send('mike@active');
+        await expectToThrow( action, ERR_LISTING_DOESNT_EXIST );
+    });  
+
+    it('error: offer doesnt exist', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(10), 20000000]).send('mike@active');
+        await expectToThrow( action, ERR_OFFER_DOESNT_EXIST );
+    }); 
+
+    it('error: missing auth of creator', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(10), 20000000]).send('waxdao@active');
+        await expectToThrow( action, `missing required authority mike` );
+    });  
+
+    it('error: offer price does not match', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(10), 20000000]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer price is not the price you specified` );
+    }); 
+
+    it('error: interest rate does not match', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(50), 10000000]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer interest rate is not what you specified` );
+    });   
+
+    it('error: offer needs to be funded', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(50), 20000000]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer needs to be in the FUNDED stage to accept it` );
+    });     
+
+    it('error: wrong offer stage', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        await stake('alice', wax(200), true);
+        await contracts.lending.actions.registeruser(['alice']).send('alice@active');
+        await contracts.lswax.actions.transfer(['alice', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('alice@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(50), 20000000]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer needs to be in the FUNDED stage to accept it` );
+    });     
+
+    it('error: wrong loan stage', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        await stake('waxdao', wax(200), true);
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|fund_offer|0|']).send('waxdao@active');
+        await stake('alice', wax(200), true);
+        await contracts.lending.actions.registeruser(['alice']).send('alice@active');
+        await contracts.lswax.actions.transfer(['alice', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('alice@active');
+        const action = contracts.lending.actions.acceptoffer([0, 'waxdao', wax(50), 20000000]).send('mike@active');
+        await expectToThrow( action, `eosio_assert: offer can not be accepted while loan is in this stage` );
+    });           
+
+    it('success', async () => {
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(80), [1099511627776], false, []]).send('mike@active');
+        await contracts.atomicassets.actions.transfer(['mike', 'lend.waxdao', [1099511627776], '|deposit|0|']).send('mike@active')
+        await contracts.lending.actions.makeoffer(['waxdao', 0, 20000000, wax(50)]).send('waxdao@active');
+        await stake('waxdao', wax(200), true);
+        await contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|fund_offer|0|']).send('waxdao@active');
+        await contracts.lending.actions.acceptoffer([0, 'waxdao', wax(50), 20000000]).send('mike@active');
+        const loans = await getLoans();
+        assert( loans?.length == 1, "there should be 1 loan" );
+        assert( loans[0]?.borrower == "waxdao", "borrower should be waxdao" );
+        assert( loans[0]?.listing_price == wax(50), "loan price should be 50 wax" );
+        await getOffers(0);
+        const assets = await getAssets('waxdao');
+        assert( assets?.length == 1, "waxdao should have 1 NFT" );
+    });
+
 });

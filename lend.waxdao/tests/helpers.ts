@@ -10,6 +10,7 @@ function almost_equal(actual, expected, tolerance = 0.000003) {
 // Error Messages
 const ERR_LISTING_DOESNT_EXIST = "eosio_assert: listing ID not found";
 const ERR_NO_BALANCE = "eosio_assert: balance not found";
+const ERR_OFFER_DOESNT_EXIST = "eosio_assert: offer not found";
 
 // Enums
 const STATUSES = Object.freeze({ AWAITING_DEPOSIT: 0, DEPOSIT_MADE: 1, BORROWED: 2, LIQUIDATED: 3 });
@@ -31,6 +32,7 @@ module.exports = {
     almost_equal,
     ERR_LISTING_DOESNT_EXIST,
     ERR_NO_BALANCE,
+    ERR_OFFER_DOESNT_EXIST,
     STATUSES,
     lswax,
     swax,

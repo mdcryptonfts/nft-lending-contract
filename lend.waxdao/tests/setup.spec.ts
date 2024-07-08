@@ -159,6 +159,7 @@ const init = async () => {
     await contracts.wax.actions.issue(['eosio', initial_state.wax_supply, 'issuing wax']).send('eosio@active');
     await contracts.wax.actions.transfer(['eosio', 'mike', wax(100000), 'sending wax to mike']).send('eosio@active');
     await contracts.wax.actions.transfer(['eosio', 'waxdao', wax(100000), 'sending wax to waxdao']).send('eosio@active');
+    await contracts.wax.actions.transfer(['eosio', 'alice', wax(100000), 'sending wax to alice']).send('eosio@active');
     await contracts.wax.actions.transfer(['eosio', 'dapp.fusion', wax(1000), 'sending wax to dapp.fusion']).send('eosio@active');
     await contracts.lending.actions.init([]).send('lend.waxdao@active');
     await contracts.atomicassets.actions.init([]).send('atomicassets@active');
