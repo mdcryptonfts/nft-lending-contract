@@ -119,6 +119,7 @@ CONTRACT lending : public contract {
         int64_t calculate_lswax_output(const int64_t& quantity, fusion::global& g);
         int64_t calculate_wax_output(const int64_t& quantity, fusion::global& g);
         inline uint64_t days_to_seconds(const uint64_t& days);
+        void erase_offer(const uint64_t& listing_id, const name& borrower);
         balances get_balance(const name& owner);
         listings get_listing(const uint64_t& listing_id);
         offers get_offer(const uint64_t& listing_id, const name& borrower);

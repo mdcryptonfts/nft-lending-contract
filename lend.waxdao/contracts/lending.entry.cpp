@@ -65,6 +65,8 @@ ACTION lending::canceloffer(const uint64_t& listing_id, const name& borrower){
     if( collateral > ZERO_LSWAX ){
         transfer_tokens( borrower, collateral, LSWAX_CONTRACT, std::string("cancelled offer on WaxDAO peer to peer NFT lending protocol") );
     }
+
+    erase_offer( listing_id, borrower );
 }
 
 /**

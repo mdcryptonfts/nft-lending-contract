@@ -89,6 +89,19 @@ inline uint64_t lending::days_to_seconds(const uint64_t& days) {
 }
 
 /**
+ * erases a row from the `offers` table
+ * 
+ * @param listing_id - the id of the listing that the offer is tied to
+ * @param borrower - the wallet address that made the offer
+ */
+
+void lending::erase_offer(const uint64_t& listing_id, const name& borrower){
+  offers_table offers_t = offers_table( _self, listing_id );
+  auto itr = offers_t.require_find( borrower.value, "offer not found" );
+  offers_t.erase( itr );   
+}
+
+/**
  * retrieves a row from the `balances` table
  * 
  * @param owner - the wallet address to get the balance of
