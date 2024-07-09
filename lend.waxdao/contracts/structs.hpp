@@ -1,7 +1,6 @@
 #pragma once
 
-//Tables on other contracts
-
+// For accessing token details on other contracts
 struct [[eosio::table]] stat {
   eosio::asset      supply;
   eosio::asset      max_supply;
@@ -11,7 +10,15 @@ struct [[eosio::table]] stat {
 };
 typedef eosio::multi_index< "stat"_n, stat > stat_table;
 
-//Tables on this contract
+
+struct logged_nft {
+  uint64_t                  asset_id;
+  name                      collection_name;
+  name                      schema_name;
+  int32_t                   template_id;
+  vector<extended_asset>    atomic_backed_tokens;
+  vector<extended_asset>    waxdao_backed_tokens;
+};
 
 // Scoped by _self
 struct [[eosio::table, eosio::contract(CONTRACT_NAME)]] balances {

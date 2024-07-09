@@ -83,13 +83,13 @@ describe('newlisting action', () => {
     });  
 
     it('success, no whitelist', async () => {
-        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [222], false, []]).send('mike@active');
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [1099511627776], false, []]).send('mike@active');
         const loans = await getLoans();
         assert( loans.length == 1, "there should be 1 loan" );
     });  
 
     it('success, whitelisted', async () => {
-        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [222], true, ['mike', 'bob']]).send('mike@active');
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [1099511627776], true, ['mike', 'bob']]).send('mike@active');
         const loans = await getLoans();
         assert( loans[0]?.is_whitelisted, "loan should be whitelisted" );
         assert( loans[0]?.whitelisted_wallets.length == 2, "loan should have 2 whitelisted wallets" );
@@ -123,7 +123,7 @@ describe('start_loan memo', () => {
     });     
       
     it('error: not borrowable at this stage', async () => {
-        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [222], false, []]).send('mike@active');
+        await contracts.lending.actions.newlisting(['mike', 10000000, wax(100), [1099511627776], false, []]).send('mike@active');
         await stake('waxdao', wax(100), true);
         await contracts.lending.actions.registeruser(['waxdao']).send('waxdao@active');
         const action = contracts.lswax.actions.transfer(['waxdao', 'lend.waxdao', lswax(100), '|start_loan|0|']).send('waxdao@active');

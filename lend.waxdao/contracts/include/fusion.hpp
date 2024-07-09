@@ -1,39 +1,40 @@
-#pragma once
+using namespace eosio;
+using namespace std;
 
 namespace fusion {
 
   struct [[eosio::table]] global {
-    eosio::asset                swax_currently_earning;
-    eosio::asset                swax_currently_backing_lswax;
-    eosio::asset                liquified_swax;
-    eosio::asset                revenue_awaiting_distribution;
-    eosio::asset                total_revenue_distributed;
-    eosio::asset                wax_for_redemption;
-    uint64_t                    last_epoch_start_time;
-    eosio::asset                wax_available_for_rentals;
-    eosio::asset                cost_to_rent_1_wax;
-    eosio::name                 current_cpu_contract;
-    uint64_t                    next_stakeall_time;
-    uint64_t                    last_incentive_distribution;
-    eosio::asset                incentives_bucket;
-    eosio::asset                total_value_locked;
-    uint64_t                    total_shares_allocated;
-    uint64_t                    last_compound_time;
-    eosio::asset                minimum_stake_amount;
-    eosio::asset                minimum_unliquify_amount;
-    uint64_t                    initial_epoch_start_time;
-    uint64_t                    cpu_rental_epoch_length_seconds;
-    uint64_t                    seconds_between_epochs;
-    uint64_t                    user_share_1e6;
-    uint64_t                    pol_share_1e6;
-    uint64_t                    ecosystem_share_1e6;
-    std::vector<eosio::name>    admin_wallets;
-    std::vector<eosio::name>    cpu_contracts;
-    uint64_t                    redemption_period_length_seconds;
-    uint64_t                    seconds_between_stakeall;
-    eosio::name                 fallback_cpu_receiver;
-    uint64_t                    protocol_fee_1e6;
-    eosio::asset                total_rewards_claimed;
+    asset                 swax_currently_earning;
+    asset                 swax_currently_backing_lswax;
+    asset                 liquified_swax;
+    asset                 revenue_awaiting_distribution;
+    asset                 total_revenue_distributed;
+    asset                 wax_for_redemption;
+    uint64_t              last_epoch_start_time;
+    asset                 wax_available_for_rentals;
+    asset                 cost_to_rent_1_wax;
+    name                  current_cpu_contract;
+    uint64_t              next_stakeall_time;
+    uint64_t              last_incentive_distribution;
+    asset                 incentives_bucket;
+    asset                 total_value_locked;
+    uint64_t              total_shares_allocated;
+    uint64_t              last_compound_time;
+    asset                 minimum_stake_amount;
+    asset                 minimum_unliquify_amount;
+    uint64_t              initial_epoch_start_time;
+    uint64_t              cpu_rental_epoch_length_seconds;
+    uint64_t              seconds_between_epochs;
+    uint64_t              user_share_1e6;
+    uint64_t              pol_share_1e6;
+    uint64_t              ecosystem_share_1e6;
+    vector<name>          admin_wallets;
+    vector<name>          cpu_contracts;
+    uint64_t              redemption_period_length_seconds;
+    uint64_t              seconds_between_stakeall;
+    name                  fallback_cpu_receiver;
+    uint64_t              protocol_fee_1e6;
+    asset                 total_rewards_claimed;
 
     EOSLIB_SERIALIZE(global, (swax_currently_earning)
                              (swax_currently_backing_lswax)

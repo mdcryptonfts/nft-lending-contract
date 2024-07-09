@@ -48,8 +48,9 @@
 #include <fusion.hpp>
 #include <utils.hpp>
 #include <safecast.hpp>
+#include <waxdaobacker.hpp>
 #include "global.hpp"
-#include "tables.hpp"
+#include "structs.hpp"
 #include "constants.hpp"
 
 using namespace eosio;
@@ -80,21 +81,23 @@ CONTRACT lending : public contract {
                             const asset&            price
                             );
 
-        ACTION newlisting(  const name&             creator, 
-                            const uint64_t&         interest_rate_1e6,
-                            const asset&            listing_price,
-                            const vector<uint64_t>  assets_to_assert,
-                            const bool&             is_whitelisted,
-                            const vector<name>&     whitelisted_wallets
+        ACTION newlisting(  const name&                 creator, 
+                            const uint64_t&             interest_rate_1e6,
+                            const asset&                listing_price,
+                            const vector<uint64_t>&     assets_to_assert,
+                            const bool&                 is_whitelisted,
+                            const vector<name>&         whitelisted_wallets
                             );
 
         ACTION registeruser(const name& user);
         ACTION rejectoffer(const uint64_t& listing_id, const name& borrower);
+        ACTION setwhitelist(const uint64_t& listing_id, const bool& is_whitelisted, const vector<name>& whitelisted_wallets);
         ACTION withdraw(const name& user);
 
         // Log Actions
         ACTION logbalances(const vector<balances>& bals);
         ACTION loglistings(const vector<listings>& loans);
+        ACTION lognewloan(const listings& loan, const vector<logged_nft>& nfts);
         ACTION logoffer(const uint64_t& listing_id, const offers& offer);
 
         // Notifications
@@ -108,8 +111,9 @@ CONTRACT lending : public contract {
         global_singleton global_s;
 
         // Tables
-        balances_table  balances_t  = balances_table( _self, _self.value );
-        listings_table  listings_t  = listings_table( _self, _self.value );
+        balances_table              balances_t  = balances_table( _self, _self.value );
+        listings_table              listings_t  = listings_table( _self, _self.value );
+        waxdaobacker::nfts_table    backed_t    = waxdaobacker::nfts_table( BACKER_CONTRACT, BACKER_CONTRACT.value );
 
         // Functions
         inline eosio::permission_level active_perm();
@@ -145,6 +149,7 @@ CONTRACT lending : public contract {
         // Log Functions
         void log_balances(const vector<balances>& bals);
         void log_listings(const vector<listings>& loans);
+        void log_new_loan(const listings& loan, const vector<logged_nft>& nfts);
         void log_offer(const uint64_t& listing_id, const offers& offer);
     
         // Safemath

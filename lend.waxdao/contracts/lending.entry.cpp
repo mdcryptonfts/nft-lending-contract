@@ -279,12 +279,12 @@ ACTION lending::makeoffer(  const name&             borrower,
  * @param whitelisted_wallets - vector of wallet addresses that are whitelisted
  */
 
-ACTION lending::newlisting( const name&             creator, 
-                            const uint64_t&         interest_rate_1e6,
-                            const asset&            listing_price,
-                            const vector<uint64_t>  assets_to_assert,
-                            const bool&             is_whitelisted,
-                            const vector<name>&     whitelisted_wallets
+ACTION lending::newlisting( const name&                 creator, 
+                            const uint64_t&             interest_rate_1e6,
+                            const asset&                listing_price,
+                            const vector<uint64_t>&     assets_to_assert,
+                            const bool&                 is_whitelisted,
+                            const vector<name>&         whitelisted_wallets
                             )
 {
  
@@ -351,8 +351,46 @@ ACTION lending::newlisting( const name&             creator,
     g.total_listings_created ++;
     global_s.set(g, _self);
 
+    vector<logged_nft>  logged_nfts;
+
+    atomicassets::assets_t assets           = atomicassets::get_assets( creator );
+    atomicassets::config_s current_config   = atomicassets::config.get();   
+
+    for(const uint64_t& nft : assets_to_assert){
+
+        logged_nft nft_data;
+
+        auto asset_itr      = assets.require_find( nft, "one of the assets could not be located" );
+        auto backed_itr     = backed_t.find( nft );
+
+        nft_data.asset_id           = nft;
+        nft_data.collection_name    = asset_itr->collection_name;
+        nft_data.schema_name        = asset_itr->schema_name;
+        nft_data.template_id        = asset_itr->template_id;
+
+        for(const asset& backed_token : asset_itr->backed_tokens){
+
+            for (extended_symbol token : current_config.supported_tokens) {
+                if (token.get_symbol() == backed_token.symbol) {
+                    nft_data.atomic_backed_tokens.push_back( {backed_token, token.get_contract()} );
+                    break;
+                }
+            }
+        }
+
+        if( backed_itr != backed_t.end() ){
+
+            for(auto& backed_token : backed_itr->backed_tokens){
+                nft_data.waxdao_backed_tokens.push_back( {backed_token.quantity, backed_token.token_contract} );
+            }
+        }
+
+        logged_nfts.push_back( nft_data );
+    }
+
     listings loan = get_listing( loan_id );
-    log_listings( {loan} );
+
+    log_new_loan( loan, logged_nfts );
 
 }
 
@@ -385,6 +423,22 @@ ACTION lending::rejectoffer(const uint64_t& listing_id, const name& borrower){
 
     set_offer( offer, listing_id );
     log_offer( listing_id, offer );
+}
+
+ACTION lending::setwhitelist(const uint64_t& listing_id, const bool& is_whitelisted, const vector<name>& whitelisted_wallets){
+    global      g       = global_s.get();
+    listings    loan    = get_listing( listing_id );
+
+    require_auth( loan.creator );
+
+    if( is_whitelisted ){
+        check( whitelisted_wallets.size() <= g.max_whitelist_size, "whitelist is too large" );
+    }
+
+    loan.is_whitelisted = is_whitelisted;
+
+    set_listing( loan );
+    log_listings( {loan} );
 }
 
 ACTION lending::withdraw(const name& user){

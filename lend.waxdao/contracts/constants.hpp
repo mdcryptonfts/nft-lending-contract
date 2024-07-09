@@ -5,6 +5,7 @@ static constexpr int64_t MAX_ASSET_AMOUNT = std::numeric_limits<int64_t>::max();
 
 // Contract names
 static constexpr eosio::name ATOMICASSETS_CONTRACT  = "atomicassets"_n;
+static constexpr eosio::name BACKER_CONTRACT        = "waxdaobacker"_n;
 static constexpr eosio::name FUSION_CONTRACT        = "dapp.fusion"_n;
 static constexpr eosio::name LSWAX_CONTRACT         = "token.fusion"_n;
 static constexpr eosio::name WAX_CONTRACT           = "eosio.token"_n;

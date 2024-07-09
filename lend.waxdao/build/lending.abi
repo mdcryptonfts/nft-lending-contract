@@ -263,12 +263,56 @@
             ]
         },
         {
+            "name": "logged_nft",
+            "base": "",
+            "fields": [
+                {
+                    "name": "asset_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "collection_name",
+                    "type": "name"
+                },
+                {
+                    "name": "schema_name",
+                    "type": "name"
+                },
+                {
+                    "name": "template_id",
+                    "type": "int32"
+                },
+                {
+                    "name": "atomic_backed_tokens",
+                    "type": "extended_asset[]"
+                },
+                {
+                    "name": "waxdao_backed_tokens",
+                    "type": "extended_asset[]"
+                }
+            ]
+        },
+        {
             "name": "loglistings",
             "base": "",
             "fields": [
                 {
                     "name": "loans",
                     "type": "listings[]"
+                }
+            ]
+        },
+        {
+            "name": "lognewloan",
+            "base": "",
+            "fields": [
+                {
+                    "name": "loan",
+                    "type": "listings"
+                },
+                {
+                    "name": "nfts",
+                    "type": "logged_nft[]"
                 }
             ]
         },
@@ -389,6 +433,24 @@
             ]
         },
         {
+            "name": "setwhitelist",
+            "base": "",
+            "fields": [
+                {
+                    "name": "listing_id",
+                    "type": "uint64"
+                },
+                {
+                    "name": "is_whitelisted",
+                    "type": "bool"
+                },
+                {
+                    "name": "whitelisted_wallets",
+                    "type": "name[]"
+                }
+            ]
+        },
+        {
             "name": "withdraw",
             "base": "",
             "fields": [
@@ -451,6 +513,11 @@
             "ricardian_contract": ""
         },
         {
+            "name": "lognewloan",
+            "type": "lognewloan",
+            "ricardian_contract": ""
+        },
+        {
             "name": "logoffer",
             "type": "logoffer",
             "ricardian_contract": ""
@@ -473,6 +540,11 @@
         {
             "name": "rejectoffer",
             "type": "rejectoffer",
+            "ricardian_contract": ""
+        },
+        {
+            "name": "setwhitelist",
+            "type": "setwhitelist",
             "ricardian_contract": ""
         },
         {
